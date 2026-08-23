@@ -4,7 +4,6 @@ import 'package:floodaid_flutter/model/shelter_model.dart';
 import 'package:floodaid_flutter/model/status_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 class FloodDataService {
   static const String _storageKey = 'flood_status_data';
   static const String _shelterStorageKey = 'shelter_data';
@@ -12,9 +11,7 @@ class FloodDataService {
   static Future<void> fetchAndSave() async {
     final firestore = FirebaseFirestore.instance;
 
-    final floodSnapshot = await firestore
-        .collection('stateWaterLevels')
-        .get();
+    final floodSnapshot = await firestore.collection('stateWaterLevels').get();
 
     final List<FloodStatus> floodData = [];
 
@@ -26,9 +23,7 @@ class FloodDataService {
       floodData.add(floodStatus);
     }
 
-    final shelterSnapshot = await firestore
-        .collection('stateWaterLevels')
-        .get();
+    final shelterSnapshot = await firestore.collection('shelters').get();
 
     final List<Shelter> shelterData = [];
 
@@ -42,23 +37,13 @@ class FloodDataService {
 
     final prefs = await SharedPreferences.getInstance();
 
-    final jsonData = floodData
-        .map((item) => item.toMap())
-        .toList();
+    final floodJsonData = floodData.map((item) => item.toMap()).toList();
 
-    await prefs.setString(
-      _storageKey,
-      jsonEncode(jsonData),
-    );
+    await prefs.setString(_storageKey, jsonEncode(floodJsonData));
 
-    final shelterJsonData = floodData
-        .map((item) => item.toMap())
-        .toList();
+    final shelterJsonData = shelterData.map((item) => item.toMap()).toList();
 
-    await prefs.setString(
-      _shelterStorageKey,
-      jsonEncode(shelterJsonData),
-    );
+    await prefs.setString(_shelterStorageKey, jsonEncode(shelterJsonData));
   }
 
   // Get all data from local storage
@@ -74,11 +59,7 @@ class FloodDataService {
     final List<dynamic> decoded = jsonDecode(jsonString);
 
     return decoded
-        .map(
-          (item) => FloodStatus.fromMap(
-        Map<String, dynamic>.from(item),
-      ),
-    )
+        .map((item) => FloodStatus.fromMap(Map<String, dynamic>.from(item)))
         .toList();
   }
 
@@ -87,9 +68,7 @@ class FloodDataService {
     final data = await getAll();
 
     try {
-      return data.firstWhere(
-            (item) => item.state == state,
-      );
+      return data.firstWhere((item) => item.state == state);
     } catch (_) {
       return null;
     }
@@ -107,11 +86,7 @@ class FloodDataService {
     final List<dynamic> decoded = jsonDecode(jsonString);
 
     return decoded
-        .map(
-          (item) => Shelter.fromMap(
-        Map<String, dynamic>.from(item),
-      ),
-    )
+        .map((item) => Shelter.fromMap(Map<String, dynamic>.from(item)))
         .toList();
   }
 }

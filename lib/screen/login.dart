@@ -73,8 +73,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 12),
 
                 const Text(
-                  'Flood AID',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                  'Hey there,',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const Text(
+                  'Welcome Back',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 40),

@@ -1,7 +1,8 @@
 import 'package:floodaid_flutter/model/shelter_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/data_services.dart';
@@ -14,59 +15,103 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  GoogleMapController? mapController;
+  MapLibreMapController? mapController;
+
   List<Shelter> shelters = [];
-  Set<Marker> markers = {};
 
   static const LatLng _center = LatLng(3.187308, 101.703697);
 
   bool _locationPermissionGranted = false;
+  LatLng? _userLocation;
+  bool _styleLoaded = false;
 
-  Future<void> loadShelters() async {
-    final data = await FloodDataService.getAllShelters();
+  static const String _mapTilerKey = '1FfYyG3aDzW1zudFRKm9';
 
-    setState(() {
-      shelters = data;
-    });
-  }
-
-  Set<Marker> _createMarkers() {
-    return shelters.map((shelter) {
-      return Marker(
-        markerId: MarkerId(shelter.id.toString()),
-        position: LatLng(
-          shelter.lat,
-          shelter.lng,
-        ),
-        infoWindow: InfoWindow(
-          title: shelter.name,
-          snippet: shelter.address,
-          onTap: () {
-            openGoogleMaps(
-              shelter.lat,
-              shelter.lng,
-            );
-          },
-        ),
-      );
-    }).toSet();
-  }
+  static const String _mapStyle =
+      'https://api.maptiler.com/maps/01a02b5d-05b0-7771-8e67-8796c34c38da/style.json'
+      '?key=$_mapTilerKey';
 
   @override
   void initState() {
     super.initState();
+    loadShelters();
     _requestLocationPermission();
   }
 
+  Future<void> loadShelters() async {
+    final data = await FloodDataService.getAllShelters();
+
+    if (!mounted) return;
+
+    setState(() {
+      shelters = data;
+    });
+
+    if (_styleLoaded) {
+      await _addShelterMarkers();
+    }
+  }
+
+  Future<void> _locateMe() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+
+      if (!serviceEnabled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enable location services.')),
+        );
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Location permission is required.')),
+        );
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+        ),
+      );
+
+      final userLocation = LatLng(position.latitude, position.longitude);
+
+      setState(() {
+        _locationPermissionGranted = true;
+      });
+
+      if (mapController == null) return;
+
+      await mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(userLocation, 14.0),
+      );
+    } catch (e) {
+      print('Error locating user: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to get your location.')),
+      );
+    }
+  }
+
   Future<void> _requestLocationPermission() async {
-    // Check if GPS is enabled
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
     if (!serviceEnabled) {
       return;
     }
 
-    // Check permission
     LocationPermission permission = await Geolocator.checkPermission();
 
     if (permission == LocationPermission.denied) {
@@ -78,21 +123,156 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
 
-    if (!mounted) return;
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+        ),
+      );
 
-    setState(() {
-      _locationPermissionGranted = true;
-    });
+      if (!mounted) return;
+
+      setState(() {
+        _locationPermissionGranted = true;
+
+        _userLocation = LatLng(position.latitude, position.longitude);
+      });
+
+      if (mapController != null) {
+        await mapController!.animateCamera(
+          CameraUpdate.newLatLng(_userLocation!),
+        );
+      }
+    } catch (e) {
+      print('Failed to get current location: $e');
+    }
   }
 
-  void _onMapCreated(GoogleMapController controller) {
+  void _onMapCreated(MapLibreMapController controller) {
     mapController = controller;
+
+    controller.onSymbolTapped.add(_onSymbolTapped);
   }
 
-  Future<void> openGoogleMaps(double lat, double lng) async {
-    final url = Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+  Future<void> _onStyleLoaded() async {
+    _styleLoaded = true;
+
+    await _addMarkerImage();
+    await _addShelterMarkers();
+  }
+
+  Future<void> _addMarkerImage() async {
+    final controller = mapController;
+
+    if (controller == null) return;
+
+    final ByteData bytes = await rootBundle.load('assets/marker.png');
+
+    final Uint8List imageBytes = bytes.buffer.asUint8List();
+
+    await controller.addImage('shelter-marker', imageBytes);
+  }
+
+  Future<void> _addShelterMarkers() async {
+    final controller = mapController;
+
+    if (controller == null || !_styleLoaded) {
+      return;
+    }
+
+    await controller.clearSymbols();
+
+    for (final shelter in shelters) {
+      await controller.addSymbol(
+        SymbolOptions(
+          geometry: LatLng(shelter.latitude, shelter.longitude),
+          iconImage: 'shelter-marker',
+          iconSize: 0.5,
+        ),
+        {'shelterId': shelter.id.toString()},
+      );
+    }
+  }
+
+  void _onSymbolTapped(Symbol symbol) {
+    final shelterId = symbol.data?['shelterId'];
+
+    if (shelterId == null) {
+      return;
+    }
+
+    final shelter = shelters.firstWhere(
+      (shelter) => shelter.id.toString() == shelterId.toString(),
     );
+
+    _showShelterBottomSheet(shelter);
+  }
+
+  void _showShelterBottomSheet(Shelter shelter) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                shelter.name,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.location_on),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(shelter.address)),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+
+                    openGoogleMaps(shelter.address, shelter.name);
+                  },
+                  icon: const Icon(Icons.directions),
+                  label: const Text('Get Directions'),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> openGoogleMaps(String address, String name) async {
+    final query = Uri.encodeComponent(
+      '$name, $address',
+    );
+
+    final url = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=$query',
+    );
+
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -103,15 +283,27 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Shelter Map'), elevation: 2),
-      body: GoogleMap(
-        onMapCreated: _onMapCreated,
-        initialCameraPosition: const CameraPosition(
-          target: _center,
-          zoom: 11.0,
-        ),
-        myLocationEnabled: _locationPermissionGranted,
-        myLocationButtonEnabled: true,
-        markers: _createMarkers(),
+      body: Stack(
+        children: [
+          MapLibreMap(
+            styleString: _mapStyle,
+            initialCameraPosition: CameraPosition(
+              target: _userLocation ?? _center,
+              zoom: 12.0,
+            ),
+            myLocationEnabled: _locationPermissionGranted,
+            onMapCreated: _onMapCreated,
+            onStyleLoadedCallback: _onStyleLoaded,
+          ),
+          Positioned(
+            right: 16,
+            bottom: 24,
+            child: FloatingActionButton(
+              onPressed: _locateMe,
+              child: const Icon(Icons.my_location),
+            ),
+          ),
+        ],
       ),
     );
   }

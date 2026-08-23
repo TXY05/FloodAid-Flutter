@@ -3,26 +3,27 @@ class Shelter {
   final String descriptions;
   final String name;
   final int id;
-  final double lat;
-  final double lng;
+  final double latitude;
+  final double longitude;
 
   Shelter({
     required this.address,
     required this.descriptions,
     required this.name,
     required this.id,
-    required this.lat,
-    required this.lng,
+    required this.latitude,
+    required this.longitude,
   });
 
   factory Shelter.fromMap(Map<String, dynamic> data) {
+
     return Shelter(
       address: data['address'] ?? '',
       descriptions: data['descriptions'] ?? '',
       name: data['name'] ?? '',
       id: data['id'] ?? 0,
-      lat: data['lat'] ?? 0.0,
-      lng: data['lng'] ?? 0.0,
+      latitude: (data['latitude'] as num).toDouble(),
+      longitude: (data['longitude'] as num).toDouble(),
     );
   }
 
@@ -32,8 +33,8 @@ class Shelter {
       'descriptions': descriptions,
       'name': name,
       'id': id,
-      'lat': lat,
-      'lng': lng,
+      'latitude': latitude,
+      'longitude': longitude,
     };
   }
 }
