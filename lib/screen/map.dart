@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:floodaid_flutter/model/shelter_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,8 +97,6 @@ class _MapScreenState extends State<MapScreen> {
         CameraUpdate.newLatLngZoom(userLocation, 14.0),
       );
     } catch (e) {
-      print('Error locating user: $e');
-
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -123,28 +123,24 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
 
-    try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-        ),
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.medium,
+      ),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _locationPermissionGranted = true;
+
+      _userLocation = LatLng(position.latitude, position.longitude);
+    });
+
+    if (mapController != null) {
+      await mapController!.animateCamera(
+        CameraUpdate.newLatLng(_userLocation!),
       );
-
-      if (!mounted) return;
-
-      setState(() {
-        _locationPermissionGranted = true;
-
-        _userLocation = LatLng(position.latitude, position.longitude);
-      });
-
-      if (mapController != null) {
-        await mapController!.animateCamera(
-          CameraUpdate.newLatLng(_userLocation!),
-        );
-      }
-    } catch (e) {
-      print('Failed to get current location: $e');
     }
   }
 
@@ -265,14 +261,11 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> openGoogleMaps(String address, String name) async {
-    final query = Uri.encodeComponent(
-      '$name, $address',
-    );
+    final query = Uri.encodeComponent('$name, $address');
 
     final url = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query=$query',
     );
-
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);

@@ -22,10 +22,6 @@ void main() async {
   runApp(const MyApp());
 }
 
-// ============================================================
-// MAIN APP
-// ============================================================
-
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
@@ -46,28 +42,17 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-
       title: 'Floodaid',
-
       theme: lightTheme,
-
       darkTheme: darkTheme,
-
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
-
-      // Check login before entering the application
       home: AuthGate(onToggleTheme: toggleTheme),
     );
   }
 }
 
-// ============================================================
-// AUTHENTICATION GATE
-// ============================================================
-
 class AuthGate extends StatelessWidget {
   final VoidCallback onToggleTheme;
-
   const AuthGate({super.key, required this.onToggleTheme});
 
   @override
@@ -76,28 +61,21 @@ class AuthGate extends StatelessWidget {
       stream: FirebaseAuth.instance.authStateChanges(),
 
       builder: (context, snapshot) {
-        // Firebase is still checking login status
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
-
         // User NOT logged in
         if (snapshot.data == null) {
           return const LoginScreen();
         }
-
         // User logged in
         return MyHomePage(title: 'Floodaid', onToggleTheme: onToggleTheme);
       },
     );
   }
 }
-
-// ============================================================
-// HOME PAGE
-// ============================================================
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({
@@ -117,10 +95,6 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   int currentPageIndex = 0;
 
-  // ============================================================
-  // LOAD FLOOD DATA AFTER LOGIN
-  // ============================================================
-
   @override
   void initState() {
     super.initState();
@@ -138,74 +112,49 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  // ============================================================
-  // BOTTOM NAVIGATION
-  // ============================================================
-
   void onNavigateToTab(int index) {
     setState(() {
       currentPageIndex = index;
     });
   }
 
-  // Keep your friend's existing navigation structure
   late final List<Widget> pages = [
     Dashboard(onNavigateToTab: onNavigateToTab),
-
     const SosScreen(),
-
     const StatusScreen(),
-
     const MapScreen(),
-
     const VolunteerScreen(),
   ];
-
-  // ============================================================
-  // UI
-  // ============================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.primary,
-
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
-
         title: Text(widget.title),
-
         actions: [
           // USER PROFILE
           IconButton(
             icon: const Icon(Icons.person),
-
             tooltip: 'User Profile',
-
             onPressed: () {
               Navigator.push(
                 context,
-
                 MaterialPageRoute(builder: (context) => const ProfileScreen()),
               );
             },
           ),
-
           // DARK MODE
           IconButton(
             icon: const Icon(Icons.dark_mode),
-
             onPressed: widget.onToggleTheme,
           ),
         ],
       ),
-
       body: pages[currentPageIndex],
-
-      // Keep your friend's BottomMenu
       bottomNavigationBar: BottomMenu(
         currentPageIndex: currentPageIndex,
-
         onClicked: onNavigateToTab,
       ),
     );
