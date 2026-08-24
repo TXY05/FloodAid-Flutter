@@ -10,23 +10,27 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title:
-        const Text('User Profile'),
+        title: const Text('User Profile'),
       ),
-      body: StreamBuilder<
-          DocumentSnapshot<
-              Map<String, dynamic>>>(
-        stream:
-        AuthService.getUserProfile(),
-        builder:
-            (context, snapshot) {
+
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: AuthService.getUserProfile(),
+
+        builder: (context, snapshot) {
+          // ==========================================
+          // LOADING
+          // ==========================================
+
           if (snapshot.connectionState ==
               ConnectionState.waiting) {
             return const Center(
-              child:
-              CircularProgressIndicator(),
+              child: CircularProgressIndicator(),
             );
           }
+
+          // ==========================================
+          // ERROR
+          // ==========================================
 
           if (snapshot.hasError) {
             return Center(
@@ -35,6 +39,10 @@ class ProfileScreen extends StatelessWidget {
               ),
             );
           }
+
+          // ==========================================
+          // PROFILE NOT FOUND
+          // ==========================================
 
           if (!snapshot.hasData ||
               !snapshot.data!.exists) {
@@ -45,80 +53,113 @@ class ProfileScreen extends StatelessWidget {
             );
           }
 
-          final data =
-          snapshot.data!.data()!;
+          final data = snapshot.data!.data()!;
+
+          // ==========================================
+          // PROFILE UI
+          // ==========================================
 
           return ListView(
-            padding:
-            const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(20),
+
             children: [
+              // ==========================================
+              // PROFILE ICON
+              // ==========================================
+
               const CircleAvatar(
                 radius: 65,
+                backgroundColor: Color(0xFF6A50B5),
+
                 child: Icon(
                   Icons.person,
                   size: 90,
+                  color: Colors.black,
                 ),
               ),
 
-              const SizedBox(
-                height: 25,
-              ),
+              const SizedBox(height: 30),
 
-              info(
-                'Username',
-                display(
-                    data['username']),
-              ),
+              // ==========================================
+              // USERNAME
+              // ==========================================
 
-              info(
-                'Email',
-                display(data['email']),
-              ),
-
-              info(
-                'MyKad / Passport',
-                display(
-                  data['myKadPassport'],
+              profileInfo(
+                icon: Icons.person_outline,
+                title: 'Username',
+                value: display(
+                  data['username'],
                 ),
               ),
 
-              info(
-                'Phone',
-                display(data['phone']),
-              ),
+              // ==========================================
+              // EMAIL
+              // ==========================================
 
-              info(
-                'Preferred Location',
-                display(
-                  data[
-                  'preferredLocation'],
+              profileInfo(
+                icon: Icons.email_outlined,
+                title: 'Email',
+                value: display(
+                  data['email'],
                 ),
               ),
 
-              info(
-                'Emergency Contact',
-                '${display(data['emergencyName'])} '
-                    '${display(data['emergencyPhone'])}',
+              // ==========================================
+              // PHONE
+              // ==========================================
+
+              profileInfo(
+                icon: Icons.phone_outlined,
+                title: 'Phone',
+                value: display(
+                  data['phone'],
+                ),
               ),
 
-              const SizedBox(
-                height: 20,
+              // ==========================================
+              // PREFERRED LOCATION
+              // ==========================================
+
+              profileInfo(
+                icon: Icons.location_on_outlined,
+                title: 'Preferred Location',
+                value: display(
+                  data['preferredLocation'],
+                ),
               ),
 
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          EditProfileScreen(
-                            data: data,
-                          ),
+              const SizedBox(height: 25),
+
+              // ==========================================
+              // UPDATE PROFILE BUTTON
+              // ==========================================
+
+              SizedBox(
+                height: 50,
+
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            EditProfileScreen(
+                              data: data,
+                            ),
+                      ),
+                    );
+                  },
+
+                  icon: const Icon(
+                    Icons.edit,
+                  ),
+
+                  label: const Text(
+                    'Update Profile',
+                    style: TextStyle(
+                      fontSize: 16,
                     ),
-                  );
-                },
-                child: const Text(
-                  'Update Profile',
+                  ),
                 ),
               ),
             ],
@@ -128,8 +169,11 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  static String display(
-      dynamic value) {
+  // ==========================================
+  // DISPLAY EMPTY VALUE
+  // ==========================================
+
+  static String display(dynamic value) {
     if (value == null ||
         value.toString().trim().isEmpty) {
       return 'Not provided';
@@ -138,28 +182,59 @@ class ProfileScreen extends StatelessWidget {
     return value.toString();
   }
 
-  static Widget info(
-      String title,
-      String value,
-      ) {
+  // ==========================================
+  // PROFILE INFORMATION CARD
+  // ==========================================
+
+  static Widget profileInfo({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
     return Card(
+      margin: const EdgeInsets.only(
+        bottom: 12,
+      ),
+
       child: ListTile(
-        title: Text(
-          title,
-          style:
-          const TextStyle(
-            fontWeight:
-            FontWeight.bold,
+        leading: Icon(
+          icon,
+          color: const Color(
+            0xFF6A50B5,
           ),
         ),
-        subtitle: Text(value),
+
+        title: Text(
+          title,
+
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        subtitle: Padding(
+          padding: const EdgeInsets.only(
+            top: 4,
+          ),
+
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 14,
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class EditProfileScreen
-    extends StatefulWidget {
+
+// ============================================================
+// EDIT PROFILE SCREEN
+// ============================================================
+
+class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> data;
 
   const EditProfileScreen({
@@ -168,29 +243,65 @@ class EditProfileScreen
   });
 
   @override
-  State<EditProfileScreen>
-  createState() =>
+  State<EditProfileScreen> createState() =>
       _EditProfileScreenState();
 }
 
+
 class _EditProfileScreenState
     extends State<EditProfileScreen> {
+
+  // ==========================================
+  // FORM
+  // ==========================================
+
+  final GlobalKey<FormState> formKey =
+  GlobalKey<FormState>();
+
+
+  // ==========================================
+  // CONTROLLERS
+  // ==========================================
+
   late TextEditingController
   usernameController;
 
   late TextEditingController
   phoneController;
 
-  late TextEditingController
-  locationController;
 
-  late TextEditingController
-  emergencyNameController;
+  // ==========================================
+  // LOCATION
+  // ==========================================
 
-  late TextEditingController
-  emergencyPhoneController;
+  late String selectedLocation;
+
+
+  final List<String> locations = [
+    'Johor',
+    'Kedah',
+    'Kelantan',
+    'Melaka',
+    'Negeri Sembilan',
+    'Pahang',
+    'Perlis',
+    'Pulau Pinang',
+    'Perak',
+    'Sabah',
+    'Selangor',
+    'Sarawak',
+    'Terengganu',
+    'Kuala Lumpur',
+    'Labuan',
+  ];
+
 
   bool loading = false;
+
+
+  // ==========================================
+  // INITIAL DATA
+  // ==========================================
 
   @override
   void initState() {
@@ -198,49 +309,51 @@ class _EditProfileScreenState
 
     usernameController =
         TextEditingController(
-          text:
-          widget.data['username'] ?? '',
+          text: widget.data['username'] ?? '',
         );
 
     phoneController =
         TextEditingController(
-          text:
-          widget.data['phone'] ?? '',
+          text: widget.data['phone'] ?? '',
         );
 
-    locationController =
-        TextEditingController(
-          text: widget.data[
-          'preferredLocation'] ??
-              '',
-        );
+    String currentLocation =
+        widget.data['preferredLocation'] ?? '';
 
-    emergencyNameController =
-        TextEditingController(
-          text: widget.data[
-          'emergencyName'] ??
-              '',
-        );
-
-    emergencyPhoneController =
-        TextEditingController(
-          text: widget.data[
-          'emergencyPhone'] ??
-              '',
-        );
+    if (locations.contains(
+      currentLocation,
+    )) {
+      selectedLocation =
+          currentLocation;
+    } else {
+      selectedLocation =
+      'Kuala Lumpur';
+    }
   }
+
+
+  // ==========================================
+  // DISPOSE
+  // ==========================================
 
   @override
   void dispose() {
     usernameController.dispose();
     phoneController.dispose();
-    locationController.dispose();
-    emergencyNameController.dispose();
-    emergencyPhoneController.dispose();
+
     super.dispose();
   }
 
+
+  // ==========================================
+  // SAVE PROFILE
+  // ==========================================
+
   Future<void> saveProfile() async {
+    if (!formKey.currentState!.validate()) {
+      return;
+    }
+
     setState(() {
       loading = true;
     });
@@ -249,21 +362,40 @@ class _EditProfileScreenState
       await AuthService.updateProfile(
         username:
         usernameController.text,
+
         phone:
         phoneController.text,
+
         preferredLocation:
-        locationController.text,
+        selectedLocation,
+
+        // Keep existing emergency contact
+        // in Firestore but do not show it
+        // in User Profile.
+
         emergencyName:
-        emergencyNameController
-            .text,
+        widget.data['emergencyName']
+            ?.toString() ??
+            '',
+
         emergencyPhone:
-        emergencyPhoneController
-            .text,
+        widget.data['emergencyPhone']
+            ?.toString() ??
+            '',
       );
 
       if (!mounted) {
         return;
       }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Profile updated successfully.',
+          ),
+        ),
+      );
 
       Navigator.pop(context);
     } catch (e) {
@@ -286,6 +418,11 @@ class _EditProfileScreenState
     }
   }
 
+
+  // ==========================================
+  // UI
+  // ==========================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -293,91 +430,201 @@ class _EditProfileScreenState
         title:
         const Text('Update Profile'),
       ),
-      body: ListView(
-        padding:
-        const EdgeInsets.all(20),
-        children: [
-          TextField(
-            controller:
-            usernameController,
-            decoration:
-            const InputDecoration(
-              labelText: 'Username',
-              border:
-              OutlineInputBorder(),
+
+      body: Form(
+        key: formKey,
+
+        child: ListView(
+          padding:
+          const EdgeInsets.all(20),
+
+          children: [
+            // ==========================================
+            // USERNAME
+            // ==========================================
+
+            TextFormField(
+              controller:
+              usernameController,
+
+              decoration:
+              const InputDecoration(
+                labelText: 'Username',
+
+                prefixIcon:
+                Icon(
+                  Icons.person_outline,
+                ),
+
+                border:
+                OutlineInputBorder(),
+              ),
+
+              validator: (value) {
+                if (value == null ||
+                    value.trim().isEmpty) {
+                  return 'Please enter username.';
+                }
+
+                return null;
+              },
             ),
-          ),
 
-          const SizedBox(height: 15),
+            const SizedBox(height: 18),
 
-          TextField(
-            controller:
-            phoneController,
-            decoration:
-            const InputDecoration(
-              labelText:
-              'Phone Number',
-              border:
-              OutlineInputBorder(),
+            // ==========================================
+            // EMAIL - DISPLAY ONLY
+            // ==========================================
+
+            TextFormField(
+              initialValue:
+              widget.data['email']
+                  ?.toString() ??
+                  '',
+
+              readOnly: true,
+
+              decoration:
+              const InputDecoration(
+                labelText: 'Email',
+
+                prefixIcon:
+                Icon(
+                  Icons.email_outlined,
+                ),
+
+                helperText:
+                'Email cannot be changed here.',
+
+                border:
+                OutlineInputBorder(),
+              ),
             ),
-          ),
 
-          const SizedBox(height: 15),
+            const SizedBox(height: 18),
 
-          TextField(
-            controller:
-            locationController,
-            decoration:
-            const InputDecoration(
-              labelText:
-              'Preferred Location',
-              border:
-              OutlineInputBorder(),
+            // ==========================================
+            // PHONE
+            // ==========================================
+
+            TextFormField(
+              controller:
+              phoneController,
+
+              keyboardType:
+              TextInputType.phone,
+
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Phone Number',
+
+                prefixIcon:
+                Icon(
+                  Icons.phone_outlined,
+                ),
+
+                border:
+                OutlineInputBorder(),
+              ),
+
+              validator: (value) {
+                if (value == null ||
+                    value.trim().isEmpty) {
+                  return 'Please enter phone number.';
+                }
+
+                return null;
+              },
             ),
-          ),
 
-          const SizedBox(height: 15),
+            const SizedBox(height: 18),
 
-          TextField(
-            controller:
-            emergencyNameController,
-            decoration:
-            const InputDecoration(
-              labelText:
-              'Emergency Contact Name',
-              border:
-              OutlineInputBorder(),
+            // ==========================================
+            // PREFERRED LOCATION
+            // ==========================================
+
+            DropdownButtonFormField<String>(
+              initialValue:
+              selectedLocation,
+
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Preferred Location',
+
+                prefixIcon:
+                Icon(
+                  Icons.location_on_outlined,
+                ),
+
+                border:
+                OutlineInputBorder(),
+              ),
+
+              items:
+              locations.map(
+                    (location) {
+                  return DropdownMenuItem<String>(
+                    value: location,
+                    child: Text(
+                      location,
+                    ),
+                  );
+                },
+              ).toList(),
+
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    selectedLocation =
+                        value;
+                  });
+                }
+              },
             ),
-          ),
 
-          const SizedBox(height: 15),
+            const SizedBox(height: 30),
 
-          TextField(
-            controller:
-            emergencyPhoneController,
-            decoration:
-            const InputDecoration(
-              labelText:
-              'Emergency Contact Phone',
-              border:
-              OutlineInputBorder(),
+            // ==========================================
+            // SAVE BUTTON
+            // ==========================================
+
+            SizedBox(
+              height: 50,
+
+              child: ElevatedButton.icon(
+                onPressed:
+                loading
+                    ? null
+                    : saveProfile,
+
+                icon: loading
+                    ? const SizedBox.shrink()
+                    : const Icon(
+                  Icons.save,
+                ),
+
+                label: loading
+                    ? const SizedBox(
+                  width: 22,
+                  height: 22,
+
+                  child:
+                  CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
+                    : const Text(
+                  'Save Changes',
+                  style: TextStyle(
+                    fontSize: 16,
+                  ),
+                ),
+              ),
             ),
-          ),
-
-          const SizedBox(height: 25),
-
-          ElevatedButton(
-            onPressed:
-            loading
-                ? null
-                : saveProfile,
-            child: loading
-                ? const CircularProgressIndicator()
-                : const Text(
-              'Save Changes',
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

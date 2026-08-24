@@ -1,6 +1,7 @@
 import 'package:floodaid_flutter/model/status_model.dart';
 import 'package:floodaid_flutter/services/data_services.dart';
 import 'package:flutter/material.dart';
+import 'package:floodaid_flutter/services/auth_service.dart';
 
 class Dashboard extends StatefulWidget {
   final Function(int) onNavigateToTab;
@@ -285,16 +286,44 @@ class _FloodStatusHeaderState extends State<FloodStatusHeader> {
                 ],
               ),
               const SizedBox(height: 16),
+
+    // ==============================
+    // LOGOUT BUTTON
+    // ==============================
+
               ElevatedButton(
-                onPressed: () {},
-                child: const Text('Logout', style: TextStyle(fontSize: 20)),
+                onPressed: () async{
+                  try {
+                      await AuthService.logout();
+                  } catch (e) {
+                    if (!context.mounted) {
+                        return;
+                    }
+
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Logout failed: $e',
+                        ),
+                      ),
+                    );
+                  }
+                  },
+                  child: const Text(
+                    'Logout',
+                  style: TextStyle(
+                    fontSize: 20,
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
+         ),
+        ],
+      );
+    }
 }
 
 class FeatureCard extends StatelessWidget {

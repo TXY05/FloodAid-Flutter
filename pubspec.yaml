@@ -44,6 +44,7 @@ dependencies:
   firebase_auth: ^6.5.7
   intl: ^0.20.3
   maplibre_gl: ^0.27.0
+  google_sign_in: ^7.2.0
 
 
 dev_dependencies:
