@@ -7,15 +7,20 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<LoginScreen> createState() =>
+      _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+class _LoginScreenState
+    extends State<LoginScreen> {
+  final GlobalKey<FormState> _formKey =
+  GlobalKey<FormState>();
 
-  final emailController = TextEditingController();
+  final TextEditingController emailController =
+  TextEditingController();
 
-  final passwordController = TextEditingController();
+  final TextEditingController passwordController =
+  TextEditingController();
 
   bool hidePassword = true;
   bool loading = false;
@@ -24,10 +29,57 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
+
     super.dispose();
   }
 
+  // ============================================================
+  // EMAIL VALIDATION
+  // ============================================================
+
+  String? validateEmail(String? value) {
+    if (value == null ||
+        value.trim().isEmpty) {
+      return 'Please enter email.';
+    }
+
+    String email = value.trim();
+
+    RegExp emailPattern = RegExp(
+      r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+    );
+
+    if (!emailPattern.hasMatch(email)) {
+      return 'Please enter a valid email address.';
+    }
+
+    return null;
+  }
+
+  // ============================================================
+  // PASSWORD VALIDATION
+  // ============================================================
+
+  String? validatePassword(String? value) {
+    if (value == null ||
+        value.isEmpty) {
+      return 'Please enter password.';
+    }
+
+    if (value.length < 6) {
+      return 'Password must contain at least 6 characters.';
+    }
+
+    return null;
+  }
+
+  // ============================================================
+  // LOGIN
+  // ============================================================
+
   Future<void> login() async {
+    FocusScope.of(context).unfocus();
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -36,128 +88,296 @@ class _LoginScreenState extends State<LoginScreen> {
       loading = true;
     });
 
-    String? error = await AuthService.login(
-      email: emailController.text,
-      password: passwordController.text,
-    );
+    try {
+      String? error =
+      await AuthService.login(
+        email:
+        emailController.text.trim(),
 
-    if (!mounted) {
-      return;
-    }
+        password:
+        passwordController.text,
+      );
 
-    setState(() {
-      loading = false;
-    });
+      if (!mounted) {
+        return;
+      }
 
-    if (error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error)));
+      setState(() {
+        loading = false;
+      });
+
+      if (error != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(
+          SnackBar(
+            content: Text(error),
+          ),
+        );
+
+        return;
+      }
+
+      // No Navigator.push() is needed here.
+      // Firebase AuthGate in main.dart will detect
+      // successful login and open the main application.
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        loading = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            'Login failed: $e',
+          ),
+        ),
+      );
     }
   }
+
+  // ============================================================
+  // UI
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(25),
+          padding:
+          const EdgeInsets.all(25),
+
           child: Form(
             key: _formKey,
+
             child: Column(
               children: [
-                const SizedBox(height: 60),
+                const SizedBox(
+                  height: 60,
+                ),
 
-                const Icon(Icons.flood, size: 90, color: Color(0xFF0786B8)),
+                const Icon(
+                  Icons.flood,
+                  size: 90,
+                  color:
+                  Color(0xFF0786B8),
+                ),
 
-                const SizedBox(height: 12),
+                const SizedBox(
+                  height: 12,
+                ),
 
                 const Text(
                   'Hey there,',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight:
+                    FontWeight.bold,
+                  ),
                 ),
+
                 const Text(
                   'Welcome Back',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
 
-                const SizedBox(height: 40),
-
-                TextFormField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email),
-                    border: OutlineInputBorder(),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight:
+                    FontWeight.bold,
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter email.';
-                    }
-
-                    return null;
-                  },
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(
+                  height: 40,
+                ),
+
+                // ==================================================
+                // EMAIL
+                // ==================================================
 
                 TextFormField(
-                  controller: passwordController,
-                  obscureText: hidePassword,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock),
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
+                  controller:
+                  emailController,
+
+                  keyboardType:
+                  TextInputType
+                      .emailAddress,
+
+                  textInputAction:
+                  TextInputAction.next,
+
+                  autocorrect: false,
+
+                  decoration:
+                  const InputDecoration(
+                    labelText:
+                    'Email',
+
+                    hintText:
+                    'example@gmail.com',
+
+                    prefixIcon:
+                    Icon(
+                      Icons.email,
+                    ),
+
+                    border:
+                    OutlineInputBorder(),
+                  ),
+
+                  validator:
+                  validateEmail,
+                ),
+
+                const SizedBox(
+                  height: 20,
+                ),
+
+                // ==================================================
+                // PASSWORD
+                // ==================================================
+
+                TextFormField(
+                  controller:
+                  passwordController,
+
+                  obscureText:
+                  hidePassword,
+
+                  textInputAction:
+                  TextInputAction.done,
+
+                  enableSuggestions:
+                  false,
+
+                  autocorrect:
+                  false,
+
+                  onFieldSubmitted:
+                      (_) {
+                    if (!loading) {
+                      login();
+                    }
+                  },
+
+                  decoration:
+                  InputDecoration(
+                    labelText:
+                    'Password',
+
+                    prefixIcon:
+                    const Icon(
+                      Icons.lock,
+                    ),
+
+                    border:
+                    const OutlineInputBorder(),
+
+                    suffixIcon:
+                    IconButton(
                       icon: Icon(
-                        hidePassword ? Icons.visibility_off : Icons.visibility,
+                        hidePassword
+                            ? Icons
+                            .visibility_off
+                            : Icons
+                            .visibility,
                       ),
+
                       onPressed: () {
                         setState(() {
-                          hidePassword = !hidePassword;
+                          hidePassword =
+                          !hidePassword;
                         });
                       },
                     ),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter password.';
-                    }
 
-                    return null;
-                  },
+                  validator:
+                  validatePassword,
                 ),
 
-                const SizedBox(height: 25),
+                const SizedBox(
+                  height: 25,
+                ),
+
+                // ==================================================
+                // LOGIN BUTTON
+                // ==================================================
 
                 SizedBox(
-                  width: double.infinity,
+                  width:
+                  double.infinity,
+
                   height: 50,
-                  child: ElevatedButton(
-                    onPressed: loading ? null : login,
+
+                  child:
+                  ElevatedButton(
+                    onPressed:
+                    loading
+                        ? null
+                        : login,
+
                     child: loading
-                        ? const CircularProgressIndicator()
-                        : const Text('Login'),
+                        ? const SizedBox(
+                      width: 22,
+                      height: 22,
+
+                      child:
+                      CircularProgressIndicator(
+                        strokeWidth:
+                        2,
+                      ),
+                    )
+                        : const Text(
+                      'Login',
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 15),
+                const SizedBox(
+                  height: 15,
+                ),
+
+                // ==================================================
+                // SIGN UP
+                // ==================================================
 
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment:
+                  MainAxisAlignment
+                      .center,
+
                   children: [
-                    const Text("Don't have an account?"),
+                    const Text(
+                      "Don't have an account?",
+                    ),
+
                     TextButton(
-                      onPressed: () {
-                        Navigator.push(
+                      onPressed:
+                      loading
+                          ? null
+                          : () {
+                        Navigator
+                            .push(
                           context,
+
                           MaterialPageRoute(
-                            builder: (_) => const SignUpScreen(),
+                            builder:
+                                (_) =>
+                            const SignUpScreen(),
                           ),
                         );
                       },
-                      child: const Text('Sign Up'),
+
+                      child:
+                      const Text(
+                        'Sign Up',
+                      ),
                     ),
                   ],
                 ),
