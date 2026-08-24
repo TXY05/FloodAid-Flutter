@@ -8,7 +8,9 @@ class ApplicationHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity History')),
+      appBar: AppBar(title: const Text('Activity History'),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: AuthService.getApplicationHistory(),
         builder: (context, snapshot) {

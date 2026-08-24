@@ -1,12 +1,18 @@
 import 'package:floodaid_flutter/model/status_model.dart';
+import 'package:floodaid_flutter/screen/profile.dart';
 import 'package:floodaid_flutter/services/data_services.dart';
 import 'package:flutter/material.dart';
 import 'package:floodaid_flutter/services/auth_service.dart';
 
 class Dashboard extends StatefulWidget {
   final Function(int) onNavigateToTab;
+  final VoidCallback onToggleTheme;
 
-  const Dashboard({super.key, required this.onNavigateToTab});
+  const Dashboard({
+    super.key,
+    required this.onNavigateToTab,
+    required this.onToggleTheme,
+  });
 
   @override
   State<Dashboard> createState() => _DashboardState();
@@ -36,9 +42,8 @@ class _DashboardState extends State<Dashboard> {
   Future<void> loadFloodStatus(String location) async {
     final data = await FloodDataService.getStatus(location);
 
-    if(!mounted){
+    if (!mounted) {
       return;
-
     }
 
     setState(() {
@@ -49,27 +54,47 @@ class _DashboardState extends State<Dashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("FloodAid")),
+      appBar: AppBar(
+        title: Text("FloodAid"),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person),
+            tooltip: 'User Profile',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+            },
+          ),
+          // DARK MODE
+          IconButton(
+            icon: const Icon(Icons.dark_mode),
+            onPressed: widget.onToggleTheme,
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-              FloodStatusHeader(
-                status: currentFloodStatus?.status ?? 'unknown',
-                locations: locations,
-                selectedLocation: selectedLocation,
-                onNavigateToTab: widget.onNavigateToTab,
-                onLocationChanged: (location){
-                  if(location != null){
-
-                    setState(() {
-                      selectedLocation = location;
-                    });
-                    loadFloodStatus(location);
-                  }
-                },
-              )
+            FloodStatusHeader(
+              status: currentFloodStatus?.status ?? 'unknown',
+              locations: locations,
+              selectedLocation: selectedLocation,
+              onNavigateToTab: widget.onNavigateToTab,
+              onLocationChanged: (location) {
+                if (location != null) {
+                  setState(() {
+                    selectedLocation = location;
+                  });
+                  loadFloodStatus(location);
+                }
+              },
+            ),
           ],
         ),
       ),
@@ -234,7 +259,7 @@ class _FloodStatusHeaderState extends State<FloodStatusHeader> {
             context,
           ).textTheme.bodySmall?.copyWith(color: Colors.grey),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 64),
         Container(
           color: Color(0xFFFFF9C4),
           padding: const EdgeInsets.all(32),
@@ -287,43 +312,31 @@ class _FloodStatusHeaderState extends State<FloodStatusHeader> {
               ),
               const SizedBox(height: 16),
 
-    // ==============================
-    // LOGOUT BUTTON
-    // ==============================
-
+              // ==============================
+              // LOGOUT BUTTON
+              // ==============================
               ElevatedButton(
-                onPressed: () async{
+                onPressed: () async {
                   try {
-                      await AuthService.logout();
+                    await AuthService.logout();
                   } catch (e) {
                     if (!context.mounted) {
-                        return;
+                      return;
                     }
 
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Logout failed: $e',
-                        ),
-                      ),
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Logout failed: $e')),
                     );
                   }
-                  },
-                  child: const Text(
-                    'Logout',
-                  style: TextStyle(
-                    fontSize: 20,
-                  ),
-                ),
+                },
+                child: const Text('Logout', style: TextStyle(fontSize: 20)),
               ),
             ],
           ),
-         ),
-        ],
-      );
-    }
+        ),
+      ],
+    );
+  }
 }
 
 class FeatureCard extends StatelessWidget {

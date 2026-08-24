@@ -4,7 +4,6 @@ import 'package:floodaid_flutter/composable/bottom_nav_bar.dart';
 import 'package:floodaid_flutter/screen/dashboard.dart';
 import 'package:floodaid_flutter/screen/login.dart';
 import 'package:floodaid_flutter/screen/map.dart';
-import 'package:floodaid_flutter/screen/profile.dart';
 import 'package:floodaid_flutter/screen/sos.dart';
 import 'package:floodaid_flutter/screen/status.dart';
 import 'package:floodaid_flutter/screen/volunteer.dart';
@@ -53,6 +52,7 @@ class _MyAppState extends State<MyApp> {
 
 class AuthGate extends StatelessWidget {
   final VoidCallback onToggleTheme;
+
   const AuthGate({super.key, required this.onToggleTheme});
 
   @override
@@ -119,7 +119,10 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   late final List<Widget> pages = [
-    Dashboard(onNavigateToTab: onNavigateToTab),
+    Dashboard(
+      onNavigateToTab: onNavigateToTab,
+      onToggleTheme: widget.onToggleTheme,
+    ),
     const SosScreen(),
     const StatusScreen(),
     const MapScreen(),
@@ -129,29 +132,6 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        title: Text(widget.title),
-        actions: [
-          // USER PROFILE
-          IconButton(
-            icon: const Icon(Icons.person),
-            tooltip: 'User Profile',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ProfileScreen()),
-              );
-            },
-          ),
-          // DARK MODE
-          IconButton(
-            icon: const Icon(Icons.dark_mode),
-            onPressed: widget.onToggleTheme,
-          ),
-        ],
-      ),
       body: pages[currentPageIndex],
       bottomNavigationBar: BottomMenu(
         currentPageIndex: currentPageIndex,

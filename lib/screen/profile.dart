@@ -9,48 +9,26 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'User Profile',
-        ),
-      ),
-
-      body: StreamBuilder<
-          DocumentSnapshot<Map<String, dynamic>>>(
+      appBar: AppBar(title: const Text('User Profile')),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: AuthService.getUserProfile(),
-
         builder: (context, snapshot) {
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                'Error: ${snapshot.error}',
-              ),
-            );
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
-          if (!snapshot.hasData ||
-              !snapshot.data!.exists) {
-            return const Center(
-              child: Text(
-                'Profile not found.',
-              ),
-            );
+          if (!snapshot.hasData || !snapshot.data!.exists) {
+            return const Center(child: Text('Profile not found.'));
           }
 
-          final data =
-          snapshot.data!.data()!;
+          final data = snapshot.data!.data()!;
 
           return ListView(
-            padding:
-            const EdgeInsets.all(20),
-
+            padding: const EdgeInsets.all(20),
             children: [
               const CircleAvatar(
                 radius: 65,
@@ -64,91 +42,47 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(
-                height: 30,
+              const SizedBox(height: 25),
+
+              info('Username', display(data['username'])),
+
+              info('Email', display(data['email'])),
+
+              info('MyKad / Passport', display(data['myKadPassport'])),
+
+              info('Phone', display(data['phone'])),
+
+              info('Preferred Location', display(data['preferredLocation'])),
+
+              info(
+                'Emergency Contact',
+                '${display(data['emergencyName'])} '
+                    '${display(data['emergencyPhone'])}',
               ),
 
-              profileInfo(
-                icon:
-                Icons.person_outline,
-                title:
-                'Username',
-                value:
-                display(
-                  data['username'],
-                ),
-              ),
+              const SizedBox(height: 20),
 
-              profileInfo(
-                icon:
-                Icons.email_outlined,
-                title:
-                'Email',
-                value:
-                display(
-                  data['email'],
-                ),
-              ),
-
-              profileInfo(
-                icon:
-                Icons.phone_outlined,
-                title:
-                'Phone',
-                value:
-                display(
-                  data['phone'],
-                ),
-              ),
-
-              profileInfo(
-                icon:
-                Icons.location_on_outlined,
-                title:
-                'Preferred Location',
-                value:
-                display(
-                  data['preferredLocation'],
-                ),
-              ),
-
-              const SizedBox(
-                height: 25,
-              ),
-
-              SizedBox(
-                height: 50,
-
-                child:
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            EditProfileScreen(
-                              data: data,
-                            ),
-                      ),
-                    );
-                  },
-
-                  icon:
-                  const Icon(
-                    Icons.edit,
-                  ),
-
-                  label:
-                  const Text(
-                    'Update Profile',
-
-                    style:
-                    TextStyle(
-                      fontSize: 16,
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => EditProfileScreen(data: data),
                     ),
-                  ),
+                  );
+                },
+                child: const Text(
+                  'Update Profile',
+                  style: TextStyle(fontSize: 20),
                 ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  AuthService.logout();
+                  Navigator.pop(context);
+                },
+                child: const Text('Logout', style: TextStyle(fontSize: 20)),
               ),
             ],
           );
@@ -157,25 +91,15 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  static String display(
-      dynamic value,
-      ) {
-    if (value == null ||
-        value
-            .toString()
-            .trim()
-            .isEmpty) {
+  static String display(dynamic value) {
+    if (value == null || value.toString().trim().isEmpty) {
       return 'Not provided';
     }
 
     return value.toString();
   }
 
-  static Widget profileInfo({
-    required IconData icon,
-    required String title,
-    required String value,
-  }) {
+  static Widget info(String title, String value) {
     return Card(
       margin:
       const EdgeInsets.only(
@@ -183,59 +107,20 @@ class ProfileScreen extends StatelessWidget {
       ),
 
       child: ListTile(
-        leading: Icon(
-          icon,
-          color:
-          const Color(
-            0xFF6A50B5,
-          ),
-        ),
-
-        title: Text(
-          title,
-
-          style:
-          const TextStyle(
-            fontWeight:
-            FontWeight.bold,
-          ),
-        ),
-
-        subtitle: Padding(
-          padding:
-          const EdgeInsets.only(
-            top: 4,
-          ),
-
-          child: Text(
-            value,
-
-            style:
-            const TextStyle(
-              fontSize: 14,
-            ),
-          ),
-        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(value),
       ),
     );
   }
 }
 
+class EditProfileScreen extends StatefulWidget {
+  final Map<String, dynamic> data;
 
-class EditProfileScreen
-    extends StatefulWidget {
-  final Map<String, dynamic>
-  data;
-
-  const EditProfileScreen({
-    super.key,
-    required this.data,
-  });
+  const EditProfileScreen({super.key, required this.data});
 
   @override
-  State<EditProfileScreen>
-  createState() =>
-      _EditProfileScreenState();
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 
@@ -249,9 +134,13 @@ class _EditProfileScreenState
   late TextEditingController
   usernameController;
 
-  late TextEditingController
-  phoneController;
+  late TextEditingController phoneController;
 
+  late TextEditingController locationController;
+
+  late TextEditingController emergencyNameController;
+
+  late TextEditingController emergencyPhoneController;
   late String selectedLocation;
 
   bool loading = false;
@@ -312,7 +201,6 @@ class _EditProfileScreenState
       'Kuala Lumpur';
     }
   }
-
 
   @override
   void dispose() {
@@ -464,12 +352,8 @@ class _EditProfileScreenState
     }
   }
 
-
-
   @override
-  Widget build(
-      BuildContext context,
-      ) {
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title:

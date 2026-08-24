@@ -89,4 +89,37 @@ class FloodDataService {
         .map((item) => Shelter.fromMap(Map<String, dynamic>.from(item)))
         .toList();
   }
+
+  static Future<List<FloodStatus>> getAllWaterLevelHistory() async {
+    final firestore = FirebaseFirestore.instance;
+
+    final statesSnapshot =
+    await firestore.collection('stateWaterLevels').get();
+
+    final List<FloodStatus> history = [];
+
+    for (final stateDoc in statesSnapshot.docs) {
+      final stateData = stateDoc.data();
+      final stateName = stateData['state']?.toString() ?? stateDoc.id;
+
+      final historySnapshot = await stateDoc.reference
+          .collection('history')
+          .orderBy('updatedAt', descending: true)
+          .get();
+
+      for (final doc in historySnapshot.docs) {
+        final data = doc.data();
+
+        history.add(
+          FloodStatus(
+            state: stateName,
+            status: data['status']?.toString() ?? 'unknown',
+            updatedAt: data['updatedAt']?.toString() ?? '',
+          ),
+        );
+      }
+    }
+
+    return history;
+  }
 }

@@ -59,13 +59,14 @@ class _MapScreenState extends State<MapScreen> {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
       if (!serviceEnabled) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please enable location services.')),
         );
         return;
       }
 
-      LocationPermission permission = await Geolocator.checkPermission();
+      var permission = await Geolocator.checkPermission();
 
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -73,28 +74,42 @@ class _MapScreenState extends State<MapScreen> {
 
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Location permission is required.')),
         );
         return;
       }
 
-      final position = await Geolocator.getCurrentPosition(
+      setState(() {
+        _locationPermissionGranted = true;
+      });
+
+      Position? position = await Geolocator.getLastKnownPosition();
+
+      if (position != null && mapController != null) {
+        final userLocation = LatLng(position.latitude, position.longitude);
+
+        await mapController!.animateCamera(
+          CameraUpdate.newLatLngZoom(userLocation, 14.0),
+        );
+      }
+
+      final freshPosition = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
         ),
       );
 
-      final userLocation = LatLng(position.latitude, position.longitude);
+      if (!mounted || mapController == null) return;
 
-      setState(() {
-        _locationPermissionGranted = true;
-      });
-
-      if (mapController == null) return;
+      final freshLocation = LatLng(
+        freshPosition.latitude,
+        freshPosition.longitude,
+      );
 
       await mapController!.animateCamera(
-        CameraUpdate.newLatLngZoom(userLocation, 14.0),
+        CameraUpdate.newLatLngZoom(freshLocation, 14.0),
       );
     } catch (e) {
       if (!mounted) return;
@@ -275,7 +290,12 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Shelter Map'), elevation: 2),
+      appBar: AppBar(
+        title: const Text('Shelter Map'),
+        elevation: 2,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      ),
       body: Stack(
         children: [
           MapLibreMap(
