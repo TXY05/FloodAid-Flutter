@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:floodaid_flutter/services/auth_service.dart';
+import 'package:floodaid_flutter/services/data_services.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
+import 'package:flutter/services.dart';
 const List<String> malaysiaLocations = [
   'Johor',
   'Kedah',
@@ -109,14 +110,14 @@ class VolunteerScreen extends StatelessWidget {
                         onPressed: registered
                             ? null
                             : () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const VolunteerRegisterScreen(),
-                                  ),
-                                );
-                              },
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                              const VolunteerRegisterScreen(),
+                            ),
+                          );
+                        },
                       ),
                     ),
 
@@ -132,14 +133,14 @@ class VolunteerScreen extends StatelessWidget {
 
                         onPressed: registered
                             ? () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const CreateEditActivityScreen(),
-                                  ),
-                                );
-                              }
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                              const CreateEditActivityScreen(),
+                            ),
+                          );
+                        }
                             : null,
                       ),
                     ),
@@ -228,9 +229,9 @@ class VolunteerScreen extends StatelessWidget {
 
                         subtitle: Text(
                           '${activity['location'] ?? ''}\n'
-                          '${formatActivityDate(activity['date'])}\n'
-                          '${activity['time'] ?? ''}\n'
-                          'Available slots: ${activity['availableSlots'] ?? 0}',
+                              '${formatActivityDate(activity['date'])}\n'
+                              '${activity['time'] ?? ''}\n'
+                              'Available slots: ${activity['availableSlots'] ?? 0}',
                         ),
 
                         trailing: const Icon(Icons.arrow_forward_ios),
@@ -269,18 +270,30 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
   final formKey = GlobalKey<FormState>();
 
   final fullNameController = TextEditingController();
-
   final myKadController = TextEditingController();
-
   final phoneController = TextEditingController();
-
   final addressController = TextEditingController();
-
   final emergencyNameController = TextEditingController();
-
   final emergencyPhoneController = TextEditingController();
 
+  List<Map<String, dynamic>> states = [];
+  List<Map<String, dynamic>> districts = [];
+
+  String? selectedStateCode;
+  String? selectedStateName;
+  String? selectedDistrict;
+
   bool loading = false;
+  bool loadingInitialData = true;
+  bool loadingDistricts = false;
+  bool hasMyKad = false;
+  bool hasPhone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadInitialData();
+  }
 
   @override
   void dispose() {
@@ -292,6 +305,165 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
     emergencyPhoneController.dispose();
 
     super.dispose();
+  }
+
+  Future<void> loadInitialData() async {
+    try {
+      final stateData = await FloodDataService.getStates();
+      final userData = await AuthService.getCurrentUserData();
+
+      stateData.sort((a, b) {
+        String first = a['name']?.toString().toLowerCase() ?? '';
+        String second = b['name']?.toString().toLowerCase() ?? '';
+        return first.compareTo(second);
+      });
+
+      String savedStateCode =
+          userData?['preferredStateCode']?.toString().trim() ?? '';
+
+      String savedStateName =
+          userData?['preferredLocation']?.toString().trim() ?? '';
+
+      String savedDistrict =
+          userData?['preferredDistrict']?.toString().trim() ?? '';
+
+      Map<String, dynamic>? matchedState;
+
+      if (savedStateCode.isNotEmpty) {
+        for (final state in stateData) {
+          if (state['code']?.toString() == savedStateCode) {
+            matchedState = state;
+            break;
+          }
+        }
+      }
+
+      if (matchedState == null && savedStateName.isNotEmpty) {
+        for (final state in stateData) {
+          String stateName = state['name']?.toString() ?? '';
+
+          if (stateName.toLowerCase() == savedStateName.toLowerCase()) {
+            matchedState = state;
+            break;
+          }
+        }
+      }
+
+      if (userData != null) {
+        fullNameController.text =
+            userData['username']?.toString().trim() ?? '';
+
+        myKadController.text =
+            userData['myKadPassport']?.toString().trim() ?? '';
+
+        phoneController.text =
+            userData['phone']?.toString().trim() ?? '';
+
+        emergencyNameController.text =
+            userData['emergencyName']?.toString().trim() ?? '';
+
+        emergencyPhoneController.text =
+            userData['emergencyPhone']?.toString().trim() ?? '';
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        states = stateData;
+
+        hasMyKad = myKadController.text.isNotEmpty;
+        hasPhone = phoneController.text.isNotEmpty;
+
+        if (matchedState != null) {
+          selectedStateCode = matchedState['code']?.toString();
+          selectedStateName = matchedState['name']?.toString();
+        }
+
+        loadingInitialData = false;
+      });
+
+      if (selectedStateCode != null) {
+        await loadDistricts(
+          selectedStateCode!,
+          initialDistrict: savedDistrict,
+        );
+      }
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        loadingInitialData = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to load profile or location data: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> loadDistricts(
+      String stateCode, {
+        String? initialDistrict,
+      }) async {
+    setState(() {
+      loadingDistricts = true;
+      districts = [];
+      selectedDistrict = null;
+    });
+
+    try {
+      final data = await FloodDataService.getDistricts(stateCode);
+
+      data.sort((a, b) {
+        String first = a['name']?.toString().toLowerCase() ?? '';
+        String second = b['name']?.toString().toLowerCase() ?? '';
+        return first.compareTo(second);
+      });
+
+      String? districtToUse;
+
+      if (initialDistrict != null && initialDistrict.trim().isNotEmpty) {
+        for (final district in data) {
+          String districtName = district['name']?.toString() ?? '';
+
+          if (districtName.toLowerCase() ==
+              initialDistrict.trim().toLowerCase()) {
+            districtToUse = districtName;
+            break;
+          }
+        }
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        districts = data;
+        selectedDistrict = districtToUse;
+        loadingDistricts = false;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        loadingDistricts = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to load districts: $e'),
+        ),
+      );
+    }
   }
 
   String? fullNameValidator(String? value) {
@@ -311,15 +483,43 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
       return 'Please enter MyKad or Passport number.';
     }
 
-    if (value.trim().length < 6) {
-      return 'Please enter a valid MyKad or Passport number.';
+    String identity = value.trim();
+
+    if (!RegExp(r'^\d+$').hasMatch(identity)) {
+      return 'MyKad / Passport can only contain numbers.';
+    }
+
+    if (identity.length < 8) {
+      return 'MyKad / Passport must contain at least 8 digits.';
     }
 
     return null;
   }
 
   Future<void> register() async {
+    FocusScope.of(context).unfocus();
+
     if (!formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (selectedStateCode == null || selectedStateName == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select state.'),
+        ),
+      );
+
+      return;
+    }
+
+    if (selectedDistrict == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select district.'),
+        ),
+      );
+
       return;
     }
 
@@ -327,19 +527,19 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
       loading = true;
     });
 
+    String detailedAddress = addressController.text.trim();
+
+    String fullAddress =
+        '$detailedAddress, ${selectedDistrict!}, ${selectedStateName!}';
+
     try {
       await AuthService.registerVolunteer(
-        fullName: fullNameController.text,
-
-        myKadPassport: myKadController.text,
-
-        phone: phoneController.text,
-
-        address: addressController.text,
-
-        emergencyName: emergencyNameController.text,
-
-        emergencyPhone: emergencyPhoneController.text,
+        fullName: fullNameController.text.trim(),
+        myKadPassport: myKadController.text.trim(),
+        phone: phoneController.text.trim(),
+        address: fullAddress,
+        emergencyName: emergencyNameController.text.trim(),
+        emergencyPhone: emergencyPhoneController.text.trim(),
       );
 
       if (!mounted) {
@@ -347,7 +547,9 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Volunteer registration successful.')),
+        const SnackBar(
+          content: Text('Volunteer registration successful.'),
+        ),
       );
 
       Navigator.pop(context);
@@ -360,16 +562,20 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
         loading = false;
       });
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Registration failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Registration failed: $e'),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Volunteer Register')),
+      appBar: AppBar(
+        title: const Text('Volunteer Register'),
+      ),
 
       body: Form(
         key: formKey,
@@ -378,12 +584,17 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
           padding: const EdgeInsets.all(20),
 
           children: [
+            if (loadingInitialData)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 15),
+                child: LinearProgressIndicator(),
+              ),
+
             TextFormField(
               controller: fullNameController,
 
               decoration: const InputDecoration(
                 labelText: 'Full Name',
-
                 border: OutlineInputBorder(),
               ),
 
@@ -395,10 +606,19 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
             TextFormField(
               controller: myKadController,
 
-              decoration: const InputDecoration(
-                labelText: 'MyKad / Passport Number',
+              readOnly: hasMyKad,
 
-                border: OutlineInputBorder(),
+              keyboardType: TextInputType.number,
+
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+
+              decoration: InputDecoration(
+                labelText: 'MyKad / Passport Number',
+                hintText: 'Numbers only, minimum 8 digits',
+                helperText: hasMyKad ? 'Loaded from your profile.' : null,
+                border: const OutlineInputBorder(),
               ),
 
               validator: identityValidator,
@@ -409,18 +629,172 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
             TextFormField(
               controller: phoneController,
 
+              readOnly: hasPhone,
+
               keyboardType: TextInputType.phone,
 
-              decoration: const InputDecoration(
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+
+              decoration: InputDecoration(
                 labelText: 'Phone Number',
-
                 hintText: 'Example: 0123456789',
-
-                border: OutlineInputBorder(),
+                helperText: hasPhone ? 'Loaded from your profile.' : null,
+                border: const OutlineInputBorder(),
               ),
 
               validator: phoneValidator,
             ),
+
+            const SizedBox(height: 15),
+
+            DropdownButtonFormField<String>(
+              key: ValueKey(selectedStateCode),
+
+              initialValue: selectedStateCode,
+
+              isExpanded: true,
+
+              decoration: InputDecoration(
+                labelText: 'State',
+                prefixIcon: const Icon(Icons.location_on_outlined),
+                suffixIcon: loadingInitialData
+                    ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  ),
+                )
+                    : null,
+                border: const OutlineInputBorder(),
+              ),
+
+              items: states.map((state) {
+                String code = state['code']?.toString() ?? '';
+                String name = state['name']?.toString() ?? code;
+
+                return DropdownMenuItem<String>(
+                  value: code,
+                  child: Text(name),
+                );
+              }).toList(),
+
+              onChanged: loading || loadingInitialData
+                  ? null
+                  : (value) async {
+                if (value == null) {
+                  return;
+                }
+
+                Map<String, dynamic>? selected;
+
+                for (final state in states) {
+                  if (state['code']?.toString() == value) {
+                    selected = state;
+                    break;
+                  }
+                }
+
+                if (selected == null) {
+                  return;
+                }
+
+                setState(() {
+                  selectedStateCode = value;
+                  selectedStateName = selected!['name']?.toString();
+                  selectedDistrict = null;
+                  districts = [];
+                });
+
+                await loadDistricts(value);
+              },
+
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please select state.';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 15),
+
+            DropdownButtonFormField<String>(
+              key: ValueKey(
+                '${selectedStateCode ?? ''}-${selectedDistrict ?? ''}',
+              ),
+
+              initialValue: selectedDistrict,
+
+              isExpanded: true,
+
+              decoration: InputDecoration(
+                labelText: 'District',
+                prefixIcon: const Icon(Icons.location_city_outlined),
+                suffixIcon: loadingDistricts
+                    ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  ),
+                )
+                    : null,
+                border: const OutlineInputBorder(),
+              ),
+
+              items: districts.map((district) {
+                String name = district['name']?.toString() ?? '';
+
+                return DropdownMenuItem<String>(
+                  value: name,
+                  child: Text(name),
+                );
+              }).toList(),
+
+              onChanged:
+              loading || loadingDistricts || selectedStateCode == null
+                  ? null
+                  : (value) {
+                setState(() {
+                  selectedDistrict = value;
+                });
+              },
+
+              validator: (value) {
+                if (selectedStateCode == null) {
+                  return 'Please select state first.';
+                }
+
+                if (value == null || value.isEmpty) {
+                  return 'Please select district.';
+                }
+
+                return null;
+              },
+            ),
+
+            if (selectedStateCode != null &&
+                !loadingDistricts &&
+                districts.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  'No district data is available for this state.',
+                  style: TextStyle(
+                    color: Colors.red,
+                  ),
+                ),
+              ),
 
             const SizedBox(height: 15),
 
@@ -430,8 +804,9 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
               maxLines: 3,
 
               decoration: const InputDecoration(
-                labelText: 'Address',
-
+                labelText: 'Detailed Address',
+                hintText: 'House number, street, taman, postcode',
+                prefixIcon: Icon(Icons.home_outlined),
                 border: OutlineInputBorder(),
               ),
 
@@ -443,7 +818,10 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
             const Text(
               'Emergency Contact',
 
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
 
             const SizedBox(height: 15),
@@ -453,7 +831,6 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
 
               decoration: const InputDecoration(
                 labelText: 'Emergency Contact Name',
-
                 border: OutlineInputBorder(),
               ),
 
@@ -467,11 +844,13 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
 
               keyboardType: TextInputType.phone,
 
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+
               decoration: const InputDecoration(
                 labelText: 'Emergency Contact Phone',
-
                 hintText: 'Example: 0123456789',
-
                 border: OutlineInputBorder(),
               ),
 
@@ -484,15 +863,20 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
               height: 50,
 
               child: ElevatedButton(
-                onPressed: loading ? null : register,
+                onPressed: loading ||
+                    loadingInitialData ||
+                    loadingDistricts
+                    ? null
+                    : register,
 
                 child: loading
                     ? const SizedBox(
-                        height: 22,
-                        width: 22,
-
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
                     : const Text('Register'),
               ),
             ),
@@ -505,36 +889,44 @@ class _VolunteerRegisterScreenState extends State<VolunteerRegisterScreen> {
 
 class CreateEditActivityScreen extends StatefulWidget {
   final String? activityId;
-
   final Map<String, dynamic>? activity;
 
-  const CreateEditActivityScreen({super.key, this.activityId, this.activity});
+  const CreateEditActivityScreen({
+    super.key,
+    this.activityId,
+    this.activity,
+  });
 
-  bool get isEditing => activityId != null && activity != null;
+  bool get isEditing =>
+      activityId != null && activity != null;
 
   @override
   State<CreateEditActivityScreen> createState() =>
       _CreateEditActivityScreenState();
 }
 
-class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
+class _CreateEditActivityScreenState
+    extends State<CreateEditActivityScreen> {
   final formKey = GlobalKey<FormState>();
 
   late TextEditingController titleController;
-
   late TextEditingController dateController;
-
   late TextEditingController timeController;
-
   late TextEditingController slotsController;
-
   late TextEditingController descriptionController;
 
-  String selectedLocation = 'Kuala Lumpur';
+  List<Map<String, dynamic>> states = [];
+  List<Map<String, dynamic>> districts = [];
+
+  String? selectedStateCode;
+  String? selectedStateName;
+  String? selectedDistrict;
 
   DateTime? selectedDate;
 
   bool loading = false;
+  bool loadingStates = true;
+  bool loadingDistricts = false;
 
   @override
   void initState() {
@@ -542,23 +934,21 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
 
     final activity = widget.activity;
 
-    titleController = TextEditingController(text: activity?['title'] ?? '');
+    titleController = TextEditingController(
+      text: activity?['title']?.toString() ?? '',
+    );
 
-    timeController = TextEditingController(text: activity?['time'] ?? '');
+    timeController = TextEditingController(
+      text: activity?['time']?.toString() ?? '',
+    );
 
     slotsController = TextEditingController(
       text: activity?['availableSlots']?.toString() ?? '',
     );
 
     descriptionController = TextEditingController(
-      text: activity?['description'] ?? '',
+      text: activity?['description']?.toString() ?? '',
     );
-
-    String oldLocation = activity?['location'] ?? '';
-
-    if (malaysiaLocations.contains(oldLocation)) {
-      selectedLocation = oldLocation;
-    }
 
     dynamic oldDate = activity?['date'];
 
@@ -569,8 +959,12 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
     dateController = TextEditingController(
       text: selectedDate == null
           ? ''
-          : DateFormat('dd/MM/yyyy').format(selectedDate!),
+          : DateFormat('dd/MM/yyyy').format(
+        selectedDate!,
+      ),
     );
+
+    loadInitialLocation();
   }
 
   @override
@@ -584,47 +978,322 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
     super.dispose();
   }
 
+  String? activityTitleValidator(
+      String? value,
+      ) {
+    if (value == null ||
+        value.trim().isEmpty) {
+      return 'Please enter activity title.';
+    }
+
+    String title = value.trim();
+
+    if (title.length < 3) {
+      return 'Activity title must contain at least 3 characters.';
+    }
+
+    if (!RegExp(
+      r'^[A-Za-z ]+$',
+    ).hasMatch(title)) {
+      return 'Activity title can only contain English letters.';
+    }
+
+    return null;
+  }
+
+  Future<void> loadInitialLocation() async {
+    try {
+      final data =
+      await FloodDataService.getStates();
+
+      data.sort(
+            (a, b) {
+          String first =
+              a['name']
+                  ?.toString()
+                  .toLowerCase() ??
+                  '';
+
+          String second =
+              b['name']
+                  ?.toString()
+                  .toLowerCase() ??
+                  '';
+
+          return first.compareTo(second);
+        },
+      );
+
+      String oldStateCode =
+          widget.activity?['stateCode']
+              ?.toString()
+              .trim() ??
+              '';
+
+      String oldStateName =
+          widget.activity?['location']
+              ?.toString()
+              .trim() ??
+              '';
+
+      String oldDistrict =
+          widget.activity?['district']
+              ?.toString()
+              .trim() ??
+              '';
+
+      Map<String, dynamic>? matchedState;
+
+      if (oldStateCode.isNotEmpty) {
+        for (final state in data) {
+          if (state['code']
+              ?.toString() ==
+              oldStateCode) {
+            matchedState = state;
+            break;
+          }
+        }
+      }
+
+      if (matchedState == null &&
+          oldStateName.isNotEmpty) {
+        for (final state in data) {
+          String name =
+              state['name']
+                  ?.toString() ??
+                  '';
+
+          if (name.toLowerCase() ==
+              oldStateName.toLowerCase()) {
+            matchedState = state;
+            break;
+          }
+        }
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        states = data;
+
+        if (matchedState != null) {
+          selectedStateCode =
+              matchedState!['code']
+                  ?.toString();
+
+          selectedStateName =
+              matchedState['name']
+                  ?.toString();
+        }
+
+        loadingStates = false;
+      });
+
+      if (selectedStateCode != null) {
+        await loadDistricts(
+          selectedStateCode!,
+          initialDistrict:
+          oldDistrict,
+        );
+      }
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        loadingStates = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to load states: $e',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> loadDistricts(
+      String stateCode, {
+        String? initialDistrict,
+      }) async {
+    setState(() {
+      loadingDistricts = true;
+      districts = [];
+      selectedDistrict = null;
+    });
+
+    try {
+      final data =
+      await FloodDataService.getDistricts(
+        stateCode,
+      );
+
+      data.sort(
+            (a, b) {
+          String first =
+              a['name']
+                  ?.toString()
+                  .toLowerCase() ??
+                  '';
+
+          String second =
+              b['name']
+                  ?.toString()
+                  .toLowerCase() ??
+                  '';
+
+          return first.compareTo(second);
+        },
+      );
+
+      String? districtToUse;
+
+      if (initialDistrict != null &&
+          initialDistrict.trim().isNotEmpty) {
+        for (final district in data) {
+          String name =
+              district['name']
+                  ?.toString() ??
+                  '';
+
+          if (name.toLowerCase() ==
+              initialDistrict
+                  .trim()
+                  .toLowerCase()) {
+            districtToUse = name;
+            break;
+          }
+        }
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        districts = data;
+        selectedDistrict =
+            districtToUse;
+        loadingDistricts = false;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        loadingDistricts = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to load districts: $e',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> selectDate() async {
     DateTime now = DateTime.now();
 
-    DateTime? date = await showDatePicker(
+    DateTime? date =
+    await showDatePicker(
       context: context,
 
-      initialDate: selectedDate ?? now,
+      initialDate:
+      selectedDate ?? now,
 
-      firstDate: DateTime(now.year, now.month, now.day),
+      firstDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ),
 
-      lastDate: DateTime(now.year + 3),
+      lastDate:
+      DateTime(now.year + 3),
     );
 
     if (date != null) {
       setState(() {
         selectedDate = date;
 
-        dateController.text = DateFormat('dd/MM/yyyy').format(date);
+        dateController.text =
+            DateFormat(
+              'dd/MM/yyyy',
+            ).format(date);
       });
     }
   }
 
   Future<void> saveActivity() async {
-    if (!formKey.currentState!.validate()) {
+    FocusScope.of(context).unfocus();
+
+    if (!formKey.currentState!
+        .validate()) {
       return;
     }
 
-    if (selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select activity date.')),
+    if (selectedStateCode == null ||
+        selectedStateName == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select activity state.',
+          ),
+        ),
       );
 
       return;
     }
 
-    int? slots = int.tryParse(slotsController.text.trim());
+    if (selectedDistrict == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select activity district.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    if (selectedDate == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select activity date.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    int? slots =
+    int.tryParse(
+      slotsController.text.trim(),
+    );
 
     if (slots == null || slots <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
         const SnackBar(
-          content: Text('Available slots must be greater than 0.'),
+          content: Text(
+            'Available slots must be greater than 0.',
+          ),
         ),
       );
 
@@ -638,33 +1307,58 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
     try {
       if (widget.isEditing) {
         await AuthService.updateActivity(
-          activityId: widget.activityId!,
+          activityId:
+          widget.activityId!,
 
-          title: titleController.text,
+          title:
+          titleController.text.trim(),
 
-          location: selectedLocation,
+          location:
+          selectedStateName!,
 
-          date: selectedDate!,
+          stateCode:
+          selectedStateCode!,
 
-          time: timeController.text,
+          district:
+          selectedDistrict!,
 
-          description: descriptionController.text,
+          date:
+          selectedDate!,
 
-          availableSlots: slots,
+          time:
+          timeController.text.trim(),
+
+          description:
+          descriptionController.text.trim(),
+
+          availableSlots:
+          slots,
         );
       } else {
         await AuthService.createActivity(
-          title: titleController.text,
+          title:
+          titleController.text.trim(),
 
-          location: selectedLocation,
+          location:
+          selectedStateName!,
 
-          date: selectedDate!,
+          stateCode:
+          selectedStateCode!,
 
-          time: timeController.text,
+          district:
+          selectedDistrict!,
 
-          description: descriptionController.text,
+          date:
+          selectedDate!,
 
-          availableSlots: slots,
+          time:
+          timeController.text.trim(),
+
+          description:
+          descriptionController.text.trim(),
+
+          availableSlots:
+          slots,
         );
       }
 
@@ -672,7 +1366,8 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
         SnackBar(
           content: Text(
             widget.isEditing
@@ -692,85 +1387,337 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
         loading = false;
       });
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed: $e',
+          ),
+        ),
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+      BuildContext context,
+      ) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isEditing ? 'Edit Activity' : 'Create Activity'),
+        title: Text(
+          widget.isEditing
+              ? 'Edit Activity'
+              : 'Create Activity',
+        ),
       ),
 
       body: Form(
         key: formKey,
 
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding:
+          const EdgeInsets.all(20),
 
           children: [
             TextFormField(
-              controller: titleController,
+              controller:
+              titleController,
 
-              decoration: const InputDecoration(
-                labelText: 'Activity Title',
+              keyboardType:
+              TextInputType.name,
 
-                border: OutlineInputBorder(),
+              inputFormatters: [
+                FilteringTextInputFormatter
+                    .allow(
+                  RegExp(
+                    r'[A-Za-z ]',
+                  ),
+                ),
+              ],
+
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Activity Title',
+
+                hintText:
+                'English letters only',
+
+                prefixIcon:
+                Icon(
+                  Icons.volunteer_activism,
+                ),
+
+                border:
+                OutlineInputBorder(),
               ),
 
-              validator: requiredValidator,
+              validator:
+              activityTitleValidator,
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(
+              height: 15,
+            ),
 
-            DropdownButtonFormField<String>(
-              initialValue: selectedLocation,
-
-              decoration: const InputDecoration(
-                labelText: 'Location',
-
-                border: OutlineInputBorder(),
+            DropdownButtonFormField<
+                String>(
+              key: ValueKey(
+                selectedStateCode,
               ),
 
-              items: malaysiaLocations.map((location) {
-                return DropdownMenuItem<String>(
-                  value: location,
+              initialValue:
+              selectedStateCode,
 
-                  child: Text(location),
-                );
-              }).toList(),
+              isExpanded: true,
 
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    selectedLocation = value;
-                  });
+              decoration:
+              InputDecoration(
+                labelText:
+                'State',
+
+                prefixIcon:
+                const Icon(
+                  Icons.location_on,
+                ),
+
+                suffixIcon:
+                loadingStates
+                    ? const Padding(
+                  padding:
+                  EdgeInsets.all(
+                    12,
+                  ),
+
+                  child:
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+
+                    child:
+                    CircularProgressIndicator(
+                      strokeWidth:
+                      2,
+                    ),
+                  ),
+                )
+                    : null,
+
+                border:
+                const OutlineInputBorder(),
+              ),
+
+              items: states.map(
+                    (state) {
+                  String code =
+                      state['code']
+                          ?.toString() ??
+                          '';
+
+                  String name =
+                      state['name']
+                          ?.toString() ??
+                          code;
+
+                  return DropdownMenuItem<
+                      String>(
+                    value: code,
+
+                    child:
+                    Text(name),
+                  );
+                },
+              ).toList(),
+
+              onChanged:
+              loading ||
+                  loadingStates
+                  ? null
+                  : (value) async {
+                if (value ==
+                    null) {
+                  return;
                 }
+
+                Map<String,
+                    dynamic>?
+                selected;
+
+                for (final state
+                in states) {
+                  if (state[
+                  'code']
+                      ?.toString() ==
+                      value) {
+                    selected =
+                        state;
+
+                    break;
+                  }
+                }
+
+                if (selected ==
+                    null) {
+                  return;
+                }
+
+                setState(() {
+                  selectedStateCode =
+                      value;
+
+                  selectedStateName =
+                      selected![
+                      'name']
+                          ?.toString();
+
+                  selectedDistrict =
+                  null;
+
+                  districts =
+                  [];
+                });
+
+                await loadDistricts(
+                  value,
+                );
+              },
+
+              validator: (value) {
+                if (value == null ||
+                    value.isEmpty) {
+                  return 'Please select state.';
+                }
+
+                return null;
               },
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(
+              height: 15,
+            ),
+
+            DropdownButtonFormField<
+                String>(
+              key: ValueKey(
+                '${selectedStateCode ?? ''}-${selectedDistrict ?? ''}',
+              ),
+
+              initialValue:
+              selectedDistrict,
+
+              isExpanded: true,
+
+              decoration:
+              InputDecoration(
+                labelText:
+                'District',
+
+                prefixIcon:
+                const Icon(
+                  Icons.location_city,
+                ),
+
+                suffixIcon:
+                loadingDistricts
+                    ? const Padding(
+                  padding:
+                  EdgeInsets.all(
+                    12,
+                  ),
+
+                  child:
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+
+                    child:
+                    CircularProgressIndicator(
+                      strokeWidth:
+                      2,
+                    ),
+                  ),
+                )
+                    : null,
+
+                border:
+                const OutlineInputBorder(),
+              ),
+
+              items: districts.map(
+                    (district) {
+                  String name =
+                      district['name']
+                          ?.toString() ??
+                          '';
+
+                  return DropdownMenuItem<
+                      String>(
+                    value: name,
+
+                    child:
+                    Text(name),
+                  );
+                },
+              ).toList(),
+
+              onChanged:
+              loading ||
+                  loadingDistricts ||
+                  selectedStateCode ==
+                      null
+                  ? null
+                  : (value) {
+                setState(() {
+                  selectedDistrict =
+                      value;
+                });
+              },
+
+              validator: (value) {
+                if (selectedStateCode ==
+                    null) {
+                  return 'Please select state first.';
+                }
+
+                if (value == null ||
+                    value.isEmpty) {
+                  return 'Please select district.';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(
+              height: 15,
+            ),
 
             TextFormField(
-              controller: dateController,
+              controller:
+              dateController,
 
               readOnly: true,
 
-              onTap: selectDate,
+              onTap:
+              selectDate,
 
-              decoration: const InputDecoration(
-                labelText: 'Date',
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Date',
 
-                suffixIcon: Icon(Icons.calendar_month),
+                suffixIcon:
+                Icon(
+                  Icons.calendar_month,
+                ),
 
-                border: OutlineInputBorder(),
+                border:
+                OutlineInputBorder(),
               ),
 
               validator: (value) {
-                if (value == null || value.isEmpty) {
+                if (value == null ||
+                    value.isEmpty) {
                   return 'Please select date.';
                 }
 
@@ -778,43 +1725,76 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
               },
             ),
 
-            const SizedBox(height: 15),
-
-            TextFormField(
-              controller: timeController,
-
-              decoration: const InputDecoration(
-                labelText: 'Time',
-
-                hintText: 'Example: 10:00 AM - 6:00 PM',
-
-                border: OutlineInputBorder(),
-              ),
-
-              validator: requiredValidator,
+            const SizedBox(
+              height: 15,
             ),
 
-            const SizedBox(height: 15),
+            TextFormField(
+              controller:
+              timeController,
+
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Time',
+
+                hintText:
+                'Example: 10:00 AM - 6:00 PM',
+
+                border:
+                OutlineInputBorder(),
+              ),
+
+              validator:
+              requiredValidator,
+            ),
+
+            const SizedBox(
+              height: 15,
+            ),
 
             TextFormField(
-              controller: slotsController,
+              controller:
+              slotsController,
 
-              keyboardType: TextInputType.number,
+              keyboardType:
+              TextInputType.number,
 
-              decoration: const InputDecoration(
-                labelText: 'Available Slots',
+              inputFormatters: [
+                FilteringTextInputFormatter
+                    .digitsOnly,
+              ],
 
-                border: OutlineInputBorder(),
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Available Slots',
+
+                hintText:
+                'Numbers only',
+
+                prefixIcon:
+                Icon(
+                  Icons.people,
+                ),
+
+                border:
+                OutlineInputBorder(),
               ),
 
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
+                if (value == null ||
+                    value.trim().isEmpty) {
                   return 'Please enter available slots.';
                 }
 
-                int? slots = int.tryParse(value.trim());
+                int? slots =
+                int.tryParse(
+                  value.trim(),
+                );
 
-                if (slots == null || slots <= 0) {
+                if (slots == null ||
+                    slots <= 0) {
                   return 'Slots must be greater than 0.';
                 }
 
@@ -822,42 +1802,70 @@ class _CreateEditActivityScreenState extends State<CreateEditActivityScreen> {
               },
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(
+              height: 15,
+            ),
 
             TextFormField(
-              controller: descriptionController,
+              controller:
+              descriptionController,
 
               maxLines: 4,
 
-              decoration: const InputDecoration(
-                labelText: 'Description',
+              decoration:
+              const InputDecoration(
+                labelText:
+                'Description',
 
-                border: OutlineInputBorder(),
+                border:
+                OutlineInputBorder(),
               ),
 
-              validator: requiredValidator,
+              validator:
+              requiredValidator,
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(
+              height: 30,
+            ),
 
             SizedBox(
               height: 50,
 
-              child: ElevatedButton.icon(
-                onPressed: loading ? null : saveActivity,
+              child:
+              ElevatedButton.icon(
+                onPressed:
+                loading ||
+                    loadingStates ||
+                    loadingDistricts
+                    ? null
+                    : saveActivity,
 
-                icon: Icon(widget.isEditing ? Icons.save : Icons.add),
+                icon: loading
+                    ? const SizedBox
+                    .shrink()
+                    : Icon(
+                  widget.isEditing
+                      ? Icons.save
+                      : Icons.add,
+                ),
 
                 label: loading
                     ? const SizedBox(
-                        height: 22,
-                        width: 22,
+                  height: 22,
+                  width: 22,
 
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                  child:
+                  CircularProgressIndicator(
+                    strokeWidth:
+                    2,
+                  ),
+                )
                     : Text(
-                        widget.isEditing ? 'Save Changes' : 'Create Activity',
-                      ),
+                  widget.isEditing
+                      ? 'Save Changes'
+                      : 'Create Activity',
+                ),
               ),
             ),
           ],
@@ -1093,11 +2101,11 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
                     child: loading
                         ? const SizedBox(
-                            height: 22,
-                            width: 22,
+                      height: 22,
+                      width: 22,
 
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                         : const Text('Apply Activity'),
                   ),
                 ),
@@ -1144,11 +2152,11 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
                     label: deleting
                         ? const SizedBox(
-                            height: 22,
-                            width: 22,
+                      height: 22,
+                      width: 22,
 
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                         : const Text('Delete Activity'),
                   ),
                 ),
@@ -1247,8 +2255,8 @@ class ApplicationHistoryScreen extends StatelessWidget {
 
                   subtitle: Text(
                     '${data['activityLocation'] ?? ''}\n'
-                    '${formatActivityDate(data['activityDate'])}\n'
-                    'Status: $status',
+                        '${formatActivityDate(data['activityDate'])}\n'
+                        'Status: $status',
                   ),
 
                   trailing: Text(
