@@ -80,6 +80,7 @@ flutter:
      - assets/icon.png
      - assets/login_background.png
      - assets/logo.png
+     - assets/google_icon.png
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 

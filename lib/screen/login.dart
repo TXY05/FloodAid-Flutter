@@ -8,20 +8,15 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() =>
-      _LoginScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState
-    extends State<LoginScreen> {
-  final GlobalKey<FormState> _formKey =
-  GlobalKey<FormState>();
+class _LoginScreenState extends State<LoginScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController emailController =
-  TextEditingController();
+  final TextEditingController emailController = TextEditingController();
 
-  final TextEditingController passwordController =
-  TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   bool hidePassword = true;
 
@@ -37,16 +32,12 @@ class _LoginScreenState
     super.dispose();
   }
 
-  String? validateEmail(
-      String? value,
-      ) {
-    if (value == null ||
-        value.trim().isEmpty) {
+  String? validateEmail(String? value) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter email.';
     }
 
-    String email =
-    value.trim();
+    String email = value.trim();
 
     RegExp emailPattern =
     RegExp(
@@ -61,11 +52,8 @@ class _LoginScreenState
     return null;
   }
 
-  String? validatePassword(
-      String? value,
-      ) {
-    if (value == null ||
-        value.isEmpty) {
+  String? validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
       return 'Please enter password.';
     }
 
@@ -79,8 +67,7 @@ class _LoginScreenState
   Future<void> login() async {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!
-        .validate()) {
+    if (!_formKey.currentState!.validate()) {
       return;
     }
 
@@ -89,13 +76,10 @@ class _LoginScreenState
     });
 
     try {
-      String? error =
-      await AuthService.login(
-        email:
-        emailController.text.trim(),
+      String? error = await AuthService.login(
+        email: emailController.text.trim(),
 
-        password:
-        passwordController.text,
+        password: passwordController.text,
       );
 
       if (!mounted) {
@@ -107,14 +91,9 @@ class _LoginScreenState
       });
 
       if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-          SnackBar(
-            content: Text(
-              error,
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error)));
       }
     } catch (e) {
       if (!mounted) {
@@ -125,14 +104,9 @@ class _LoginScreenState
         loading = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content: Text(
-            'Login failed: $e',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Login failed: $e')));
     }
   }
 
@@ -144,9 +118,7 @@ class _LoginScreenState
     });
 
     try {
-      String? error =
-      await AuthService
-          .signInWithGoogle();
+      String? error = await AuthService.signInWithGoogle();
 
       if (!mounted) {
         return;
@@ -157,14 +129,9 @@ class _LoginScreenState
       });
 
       if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-          SnackBar(
-            content: Text(
-              error,
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error)));
       }
     } catch (e) {
       if (!mounted) {
@@ -175,101 +142,63 @@ class _LoginScreenState
         googleLoading = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content: Text(
-            'Google Sign-In failed: $e',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Google Sign-In failed: $e')));
     }
   }
 
   @override
-  Widget build(
-      BuildContext context,
-      ) {
-    bool anyLoading =
-        loading || googleLoading;
+  Widget build(BuildContext context) {
+    bool anyLoading = loading || googleLoading;
 
     return Scaffold(
       body: SafeArea(
-        child:
-        SingleChildScrollView(
-          padding:
-          const EdgeInsets.all(
-            25,
-          ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(25),
 
           child: Form(
             key: _formKey,
 
             child: Column(
               children: [
-                const SizedBox(
-                  height: 60,
+                const SizedBox(height: 60),
+
+                Image.asset(
+                  'assets/icon.png',
+                  width: 90,
+                  height: 90,
+                  fit: BoxFit.contain,
                 ),
 
-                const Icon(
-                  Icons.flood,
-
-                  size: 90,
-
-                  color:
-                  Color(
-                    0xFF0786B8,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 12,
-                ),
+                const SizedBox(height: 12),
 
                 const Text(
                   'Hey there,',
 
-                  style: TextStyle(
-                    fontSize: 20,
-
-                    fontWeight:
-                    FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
 
                 const Text(
                   'Welcome Back',
 
-                  style: TextStyle(
-                    fontSize: 28,
-
-                    fontWeight:
-                    FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
 
-                const SizedBox(
-                  height: 40,
-                ),
+                const SizedBox(height: 40),
 
                 TextFormField(
-                  controller:
-                  emailController,
+                  controller: emailController,
 
-                  keyboardType:
-                  TextInputType
-                      .emailAddress,
+                  keyboardType: TextInputType.emailAddress,
 
-                  textInputAction:
-                  TextInputAction.next,
+                  textInputAction: TextInputAction.next,
 
                   autocorrect: false,
 
-                  enableSuggestions:
-                  false,
+                  enableSuggestions: false,
 
-                  enabled:
-                  !anyLoading,
+                  enabled: !anyLoading,
 
                   inputFormatters: [
                     FilteringTextInputFormatter
@@ -280,271 +209,168 @@ class _LoginScreenState
                     ),
                   ],
 
-                  decoration:
-                  const InputDecoration(
-                    labelText:
-                    'Email',
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+
 
                     hintText:
                     'example123@gmail.com',
 
-                    prefixIcon:
-                    Icon(
-                      Icons.email,
-                    ),
+                    prefixIcon: Icon(Icons.email),
 
-                    border:
-                    OutlineInputBorder(),
+                    border: OutlineInputBorder(),
                   ),
 
-                  validator:
-                  validateEmail,
+                  validator: validateEmail,
                 ),
 
-                const SizedBox(
-                  height: 20,
-                ),
+                const SizedBox(height: 20),
 
                 TextFormField(
-                  controller:
-                  passwordController,
+                  controller: passwordController,
 
-                  obscureText:
-                  hidePassword,
+                  obscureText: hidePassword,
 
-                  textInputAction:
-                  TextInputAction.done,
+                  textInputAction: TextInputAction.done,
 
-                  enableSuggestions:
-                  false,
+                  enableSuggestions: false,
 
-                  autocorrect:
-                  false,
+                  autocorrect: false,
 
-                  enabled:
-                  !anyLoading,
+                  enabled: !anyLoading,
 
-                  onFieldSubmitted:
-                      (_) {
+                  onFieldSubmitted: (_) {
                     if (!anyLoading) {
                       login();
                     }
                   },
 
-                  decoration:
-                  InputDecoration(
-                    labelText:
-                    'Password',
+                  decoration: InputDecoration(
+                    labelText: 'Password',
 
-                    prefixIcon:
-                    const Icon(
-                      Icons.lock,
-                    ),
+                    prefixIcon: const Icon(Icons.lock),
 
-                    border:
-                    const OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
 
-                    suffixIcon:
-                    IconButton(
+                    suffixIcon: IconButton(
                       icon: Icon(
-                        hidePassword
-                            ? Icons
-                            .visibility_off
-                            : Icons
-                            .visibility,
+                        hidePassword ? Icons.visibility_off : Icons.visibility,
                       ),
 
-                      onPressed:
-                      anyLoading
+                      onPressed: anyLoading
                           ? null
                           : () {
-                        setState(
-                              () {
-                            hidePassword =
-                            !hidePassword;
-                          },
-                        );
-                      },
+                              setState(() {
+                                hidePassword = !hidePassword;
+                              });
+                            },
                     ),
                   ),
 
-                  validator:
-                  validatePassword,
+                  validator: validatePassword,
                 ),
 
-                const SizedBox(
-                  height: 25,
-                ),
+                const SizedBox(height: 25),
 
                 SizedBox(
-                  width:
-                  double.infinity,
+                  width: double.infinity,
 
                   height: 50,
 
-                  child:
-                  ElevatedButton(
-                    onPressed:
-                    anyLoading
-                        ? null
-                        : login,
+                  child: ElevatedButton(
+                    onPressed: anyLoading ? null : login,
 
                     child: loading
                         ? const SizedBox(
-                      width: 22,
+                            width: 22,
 
-                      height: 22,
+                            height: 22,
 
-                      child:
-                      CircularProgressIndicator(
-                        strokeWidth:
-                        2,
-                      ),
-                    )
-                        : const Text(
-                      'Login',
-                    ),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Login'),
                   ),
                 ),
 
-                const SizedBox(
-                  height: 20,
-                ),
+                const SizedBox(height: 20),
 
                 Row(
                   children: [
-                    const Expanded(
-                      child:
-                      Divider(),
-                    ),
+                    const Expanded(child: Divider()),
 
                     Padding(
-                      padding:
-                      const EdgeInsets
-                          .symmetric(
-                        horizontal:
-                        12,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
 
                       child: Text(
                         'or',
 
-                        style:
-                        TextStyle(
-                          color:
-                          Colors.grey[
-                          700],
-                        ),
+                        style: TextStyle(color: Colors.grey[700]),
                       ),
                     ),
 
-                    const Expanded(
-                      child:
-                      Divider(),
-                    ),
+                    const Expanded(child: Divider()),
                   ],
                 ),
 
-                const SizedBox(
-                  height: 20,
-                ),
+                const SizedBox(height: 20),
 
                 SizedBox(
-                  width:
-                  double.infinity,
+                  width: double.infinity,
 
                   height: 50,
 
-                  child:
-                  OutlinedButton(
-                    onPressed:
-                    anyLoading
-                        ? null
-                        : googleLogin,
+                  child: OutlinedButton(
+                    onPressed: anyLoading ? null : googleLogin,
+                    style: OutlinedButton.styleFrom(backgroundColor: Colors.white),
 
                     child: googleLoading
                         ? const SizedBox(
-                      width: 22,
+                            width: 22,
 
-                      height: 22,
+                            height: 22,
 
-                      child:
-                      CircularProgressIndicator(
-                        strokeWidth:
-                        2,
-                      ),
-                    )
-                        : const Row(
-                      mainAxisAlignment:
-                      MainAxisAlignment
-                          .center,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
 
-                      children: [
-                        Text(
-                          'G',
+                            children: [
+                              Image.asset(
+                                'assets/google_icon.png',
+                                width: 30,
+                                height: 30,
+                              ),
 
-                          style:
-                          TextStyle(
-                            fontSize:
-                            22,
+                              const SizedBox(width: 12),
 
-                            fontWeight:
-                            FontWeight
-                                .bold,
-
-                            color:
-                            Colors
-                                .blue,
+                              const Text('Sign in with Google',style: TextStyle(fontSize: 16),),
+                            ],
                           ),
-                        ),
-
-                        SizedBox(
-                          width: 12,
-                        ),
-
-                        Text(
-                          'Sign in with Google',
-                        ),
-                      ],
-                    ),
                   ),
                 ),
 
-                const SizedBox(
-                  height: 18,
-                ),
+                const SizedBox(height: 18),
 
                 Row(
-                  mainAxisAlignment:
-                  MainAxisAlignment
-                      .center,
+                  mainAxisAlignment: MainAxisAlignment.center,
 
                   children: [
-                    const Text(
-                      "Don't have an account?",
-                    ),
+                    const Text("Don't have an account?"),
 
                     TextButton(
-                      onPressed:
-                      anyLoading
+                      onPressed: anyLoading
                           ? null
                           : () {
-                        Navigator
-                            .push(
-                          context,
+                              Navigator.push(
+                                context,
 
-                          MaterialPageRoute(
-                            builder:
-                                (_) =>
-                            const SignUpScreen(),
-                          ),
-                        );
-                      },
+                                MaterialPageRoute(
+                                  builder: (_) => const SignUpScreen(),
+                                ),
+                              );
+                            },
 
-                      child:
-                      const Text(
-                        'Sign Up',
-                      ),
+                      child: const Text('Sign Up'),
                     ),
                   ],
                 ),
