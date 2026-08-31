@@ -232,12 +232,12 @@ class _SignUpScreenState
 
     RegExp emailPattern =
     RegExp(
-      r'^[A-Za-z]+(?:\.[A-Za-z]+)*@[A-Za-z]+(?:\.[A-Za-z]+)+$',
+      r'^[A-Za-z][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
     );
 
     if (!emailPattern
         .hasMatch(email)) {
-      return 'Email can only contain English letters and must be a valid email.';
+      return 'Email must start with an English letter and use a valid email format.';
     }
 
     return null;
@@ -381,7 +381,9 @@ class _SignUpScreenState
       ScaffoldMessenger.of(context)
           .showSnackBar(
         SnackBar(
-          content: Text(error),
+          content: Text(
+            error,
+          ),
         ),
       );
     }
@@ -477,7 +479,7 @@ class _SignUpScreenState
                 FilteringTextInputFormatter
                     .allow(
                   RegExp(
-                    r'[A-Za-z@.]',
+                    r'[A-Za-z0-9@._%+-]',
                   ),
                 ),
               ],
@@ -488,7 +490,7 @@ class _SignUpScreenState
                 'Email',
 
                 hintText:
-                'example@gmail.com',
+                'example123@gmail.com',
 
                 prefixIcon:
                 Icon(

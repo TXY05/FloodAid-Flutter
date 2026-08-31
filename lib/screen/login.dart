@@ -37,26 +37,33 @@ class _LoginScreenState
     super.dispose();
   }
 
-  String? validateEmail(String? value) {
+  String? validateEmail(
+      String? value,
+      ) {
     if (value == null ||
         value.trim().isEmpty) {
       return 'Please enter email.';
     }
 
-    String email = value.trim();
+    String email =
+    value.trim();
 
-    RegExp emailPattern = RegExp(
-      r'^[A-Za-z]+(?:\.[A-Za-z]+)*@[A-Za-z]+(?:\.[A-Za-z]+)+$',
+    RegExp emailPattern =
+    RegExp(
+      r'^[A-Za-z][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
     );
 
-    if (!emailPattern.hasMatch(email)) {
-      return 'Email can only contain English letters and must be a valid email.';
+    if (!emailPattern
+        .hasMatch(email)) {
+      return 'Email must start with an English letter and use a valid email format.';
     }
 
     return null;
   }
 
-  String? validatePassword(String? value) {
+  String? validatePassword(
+      String? value,
+      ) {
     if (value == null ||
         value.isEmpty) {
       return 'Please enter password.';
@@ -180,15 +187,20 @@ class _LoginScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+      BuildContext context,
+      ) {
     bool anyLoading =
         loading || googleLoading;
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
+        child:
+        SingleChildScrollView(
           padding:
-          const EdgeInsets.all(25),
+          const EdgeInsets.all(
+            25,
+          ),
 
           child: Form(
             key: _formKey,
@@ -205,7 +217,9 @@ class _LoginScreenState
                   size: 90,
 
                   color:
-                  Color(0xFF0786B8),
+                  Color(
+                    0xFF0786B8,
+                  ),
                 ),
 
                 const SizedBox(
@@ -261,7 +275,7 @@ class _LoginScreenState
                     FilteringTextInputFormatter
                         .allow(
                       RegExp(
-                        r'[A-Za-z@.]',
+                        r'[A-Za-z0-9@._%+-]',
                       ),
                     ),
                   ],
@@ -272,7 +286,7 @@ class _LoginScreenState
                     'Email',
 
                     hintText:
-                    'example@gmail.com',
+                    'example123@gmail.com',
 
                     prefixIcon:
                     Icon(
@@ -310,7 +324,8 @@ class _LoginScreenState
                   enabled:
                   !anyLoading,
 
-                  onFieldSubmitted: (_) {
+                  onFieldSubmitted:
+                      (_) {
                     if (!anyLoading) {
                       login();
                     }
@@ -407,7 +422,8 @@ class _LoginScreenState
                       padding:
                       const EdgeInsets
                           .symmetric(
-                        horizontal: 12,
+                        horizontal:
+                        12,
                       ),
 
                       child: Text(
