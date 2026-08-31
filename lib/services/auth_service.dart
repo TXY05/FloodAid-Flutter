@@ -2,22 +2,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class AuthService {
-  static final FirebaseAuth _auth =
-      FirebaseAuth.instance;
+  static final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  static final FirebaseFirestore _firestore =
-      FirebaseFirestore.instance;
+  static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  static User? get currentUser =>
-      _auth.currentUser;
+  static User? get currentUser => _auth.currentUser;
 
   static String getCurrentUserId() {
     User? user = _auth.currentUser;
 
     if (user == null) {
-      throw Exception(
-        'User is not logged in.',
-      );
+      throw Exception('User is not logged in.');
     }
 
     return user.uid;
@@ -35,33 +30,23 @@ class AuthService {
     required String preferredLocation,
   }) async {
     try {
-      UserCredential credential =
-      await _auth
-          .createUserWithEmailAndPassword(
+      UserCredential credential = await _auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
 
-      String uid =
-          credential.user!.uid;
+      String uid = credential.user!.uid;
 
-      await _firestore
-          .collection('users')
-          .doc(uid)
-          .set({
-        'username':
-        username.trim(),
+      await _firestore.collection('users').doc(uid).set({
+        'username': username.trim(),
 
-        'email':
-        email.trim(),
+        'email': email.trim(),
 
-        'myKadPassport':
-        myKadPassport.trim(),
+        'myKadPassport': myKadPassport.trim(),
 
         'phone': '',
 
-        'preferredLocation':
-        preferredLocation.trim(),
+        'preferredLocation': preferredLocation.trim(),
 
         'emergencyName': '',
 
@@ -69,80 +54,64 @@ class AuthService {
 
         'isVolunteer': false,
 
-        'createdAt':
-        FieldValue.serverTimestamp(),
+        'createdAt': FieldValue.serverTimestamp(),
       });
 
       return null;
     } on FirebaseAuthException catch (e) {
-      if (e.code ==
-          'email-already-in-use') {
+      if (e.code == 'email-already-in-use') {
         return 'This email is already registered.';
       }
 
-      if (e.code ==
-          'weak-password') {
+      if (e.code == 'weak-password') {
         return 'Password must contain at least 6 characters.';
       }
 
-      if (e.code ==
-          'invalid-email') {
+      if (e.code == 'invalid-email') {
         return 'Invalid email address.';
       }
 
-      if (e.code ==
-          'operation-not-allowed') {
+      if (e.code == 'operation-not-allowed') {
         return 'Email login has not been enabled in Firebase.';
       }
 
-      return e.message ??
-          'Sign up failed.';
+      return e.message ?? 'Sign up failed.';
     } catch (e) {
       return 'Sign up error: $e';
     }
   }
-
-
 
   static Future<String?> login({
     required String email,
     required String password,
   }) async {
     try {
-      await _auth
-          .signInWithEmailAndPassword(
+      await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
 
       return null;
     } on FirebaseAuthException catch (e) {
-      if (e.code ==
-          'invalid-credential' ||
-          e.code ==
-              'wrong-password' ||
-          e.code ==
-              'user-not-found') {
+      if (e.code == 'invalid-credential' ||
+          e.code == 'wrong-password' ||
+          e.code == 'user-not-found') {
         return 'Incorrect email or password.';
       }
 
-      if (e.code ==
-          'invalid-email') {
+      if (e.code == 'invalid-email') {
         return 'Invalid email address.';
       }
 
-      if (e.code ==
-          'too-many-requests') {
+      if (e.code == 'too-many-requests') {
         return 'Too many login attempts. Please try again later.';
       }
 
-      if (e.code ==
-          'operation-not-allowed') {
+      if (e.code == 'operation-not-allowed') {
         return 'Email login has not been enabled in Firebase.';
       }
 
-      return e.message ??
-          'Login failed.';
+      return e.message ?? 'Login failed.';
     } catch (e) {
       return 'Login error: $e';
     }
@@ -152,21 +121,11 @@ class AuthService {
     await _auth.signOut();
   }
 
+  static Stream<DocumentSnapshot<Map<String, dynamic>>> getUserProfile() {
+    String uid = getCurrentUserId();
 
-
-  static Stream<
-      DocumentSnapshot<Map<String, dynamic>>>
-  getUserProfile() {
-    String uid =
-    getCurrentUserId();
-
-    return _firestore
-        .collection('users')
-        .doc(uid)
-        .snapshots();
+    return _firestore.collection('users').doc(uid).snapshots();
   }
-
-
 
   static Future<void> updateProfile({
     required String username,
@@ -175,34 +134,22 @@ class AuthService {
     required String emergencyName,
     required String emergencyPhone,
   }) async {
-    String uid =
-    getCurrentUserId();
+    String uid = getCurrentUserId();
 
-    await _firestore
-        .collection('users')
-        .doc(uid)
-        .update({
-      'username':
-      username.trim(),
+    await _firestore.collection('users').doc(uid).update({
+      'username': username.trim(),
 
-      'phone':
-      phone.trim(),
+      'phone': phone.trim(),
 
-      'preferredLocation':
-      preferredLocation.trim(),
+      'preferredLocation': preferredLocation.trim(),
 
-      'emergencyName':
-      emergencyName.trim(),
+      'emergencyName': emergencyName.trim(),
 
-      'emergencyPhone':
-      emergencyPhone.trim(),
+      'emergencyPhone': emergencyPhone.trim(),
 
-      'updatedAt':
-      FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
-
-
 
   static Future<void> registerVolunteer({
     required String fullName,
@@ -212,87 +159,50 @@ class AuthService {
     required String emergencyName,
     required String emergencyPhone,
   }) async {
-    String uid =
-    getCurrentUserId();
+    String uid = getCurrentUserId();
 
-    DocumentReference<Map<String, dynamic>>
-    volunteerRef =
-    _firestore
+    DocumentReference<Map<String, dynamic>> volunteerRef = _firestore
         .collection('volunteers')
         .doc(uid);
 
-    DocumentReference<Map<String, dynamic>>
-    userRef =
-    _firestore
+    DocumentReference<Map<String, dynamic>> userRef = _firestore
         .collection('users')
         .doc(uid);
 
-    await _firestore.runTransaction(
-          (transaction) async {
-        DocumentSnapshot<
-            Map<String, dynamic>>
-        volunteerSnapshot =
-        await transaction.get(
-          volunteerRef,
-        );
+    await _firestore.runTransaction((transaction) async {
+      DocumentSnapshot<Map<String, dynamic>> volunteerSnapshot =
+          await transaction.get(volunteerRef);
 
-        if (volunteerSnapshot.exists) {
-          throw Exception(
-            'You are already registered as a volunteer.',
-          );
-        }
+      if (volunteerSnapshot.exists) {
+        throw Exception('You are already registered as a volunteer.');
+      }
 
-        transaction.set(
-          volunteerRef,
-          {
-            'userId':
-            uid,
+      transaction.set(volunteerRef, {
+        'userId': uid,
 
-            'fullName':
-            fullName.trim(),
+        'fullName': fullName.trim(),
 
-            'myKadPassport':
-            myKadPassport.trim(),
+        'myKadPassport': myKadPassport.trim(),
 
-            'phone':
-            phone.trim(),
+        'phone': phone.trim(),
 
-            'address':
-            address.trim(),
+        'address': address.trim(),
 
-            'emergencyName':
-            emergencyName.trim(),
+        'emergencyName': emergencyName.trim(),
 
-            'emergencyPhone':
-            emergencyPhone.trim(),
+        'emergencyPhone': emergencyPhone.trim(),
 
-            'registeredAt':
-            FieldValue
-                .serverTimestamp(),
-          },
-        );
+        'registeredAt': FieldValue.serverTimestamp(),
+      });
 
-        transaction.update(
-          userRef,
-          {
-            'isVolunteer':
-            true,
-          },
-        );
-      },
-    );
+      transaction.update(userRef, {'isVolunteer': true});
+    });
   }
 
+  static Future<bool> isRegisteredVolunteer() async {
+    String uid = getCurrentUserId();
 
-  static Future<bool>
-  isRegisteredVolunteer() async {
-    String uid =
-    getCurrentUserId();
-
-    DocumentSnapshot<
-        Map<String, dynamic>>
-    document =
-    await _firestore
+    DocumentSnapshot<Map<String, dynamic>> document = await _firestore
         .collection('volunteers')
         .doc(uid)
         .get();
@@ -300,32 +210,15 @@ class AuthService {
     return document.exists;
   }
 
+  static Stream<DocumentSnapshot<Map<String, dynamic>>> getVolunteerStatus() {
+    String uid = getCurrentUserId();
 
-
-  static Stream<
-      DocumentSnapshot<Map<String, dynamic>>>
-  getVolunteerStatus() {
-    String uid =
-    getCurrentUserId();
-
-    return _firestore
-        .collection('volunteers')
-        .doc(uid)
-        .snapshots();
+    return _firestore.collection('volunteers').doc(uid).snapshots();
   }
 
-
-  static Stream<
-      QuerySnapshot<Map<String, dynamic>>>
-  getActivities() {
-    return _firestore
-        .collection(
-      'volunteer_activities',
-    )
-        .snapshots();
+  static Stream<QuerySnapshot<Map<String, dynamic>>> getActivities() {
+    return _firestore.collection('volunteer_activities').snapshots();
   }
-
-
 
   static Future<void> createActivity({
     required String title,
@@ -335,11 +228,9 @@ class AuthService {
     required String description,
     required int availableSlots,
   }) async {
-    String uid =
-    getCurrentUserId();
+    String uid = getCurrentUserId();
 
-    bool registered =
-    await isRegisteredVolunteer();
+    bool registered = await isRegisteredVolunteer();
 
     if (!registered) {
       throw Exception(
@@ -348,82 +239,53 @@ class AuthService {
     }
 
     if (title.trim().isEmpty) {
-      throw Exception(
-        'Activity title is required.',
-      );
+      throw Exception('Activity title is required.');
     }
 
     if (location.trim().isEmpty) {
-      throw Exception(
-        'Activity location is required.',
-      );
+      throw Exception('Activity location is required.');
     }
 
     if (time.trim().isEmpty) {
-      throw Exception(
-        'Activity time is required.',
-      );
+      throw Exception('Activity time is required.');
     }
 
     if (description.trim().isEmpty) {
-      throw Exception(
-        'Activity description is required.',
-      );
+      throw Exception('Activity description is required.');
     }
 
     if (availableSlots <= 0) {
-      throw Exception(
-        'Available slots must be greater than 0.',
-      );
+      throw Exception('Available slots must be greater than 0.');
     }
 
-    await _firestore
-        .collection(
-      'volunteer_activities',
-    )
-        .add({
-      'title':
-      title.trim(),
+    await _firestore.collection('volunteer_activities').add({
+      'title': title.trim(),
 
-      'location':
-      location.trim(),
+      'location': location.trim(),
 
-      'date':
-      Timestamp.fromDate(
-        date,
-      ),
+      'date': Timestamp.fromDate(date),
 
-      'time':
-      time.trim(),
+      'time': time.trim(),
 
-      'description':
-      description.trim(),
+      'description': description.trim(),
 
-      'availableSlots':
-      availableSlots,
+      'availableSlots': availableSlots,
 
-      'creatorId':
-      uid,
+      'creatorId': uid,
 
-      'createdAt':
-      FieldValue.serverTimestamp(),
+      'createdAt': FieldValue.serverTimestamp(),
     });
   }
 
-  static bool isActivityCreator(
-      Map<String, dynamic> activity,
-      ) {
-    User? user =
-        _auth.currentUser;
+  static bool isActivityCreator(Map<String, dynamic> activity) {
+    User? user = _auth.currentUser;
 
     if (user == null) {
       return false;
     }
 
-    return activity['creatorId'] ==
-        user.uid;
+    return activity['creatorId'] == user.uid;
   }
-
 
   static Future<void> updateActivity({
     required String activityId,
@@ -434,283 +296,163 @@ class AuthService {
     required String description,
     required int availableSlots,
   }) async {
-    String uid =
-    getCurrentUserId();
+    String uid = getCurrentUserId();
 
     if (title.trim().isEmpty) {
-      throw Exception(
-        'Activity title is required.',
-      );
+      throw Exception('Activity title is required.');
     }
 
     if (location.trim().isEmpty) {
-      throw Exception(
-        'Activity location is required.',
-      );
+      throw Exception('Activity location is required.');
     }
 
     if (time.trim().isEmpty) {
-      throw Exception(
-        'Activity time is required.',
-      );
+      throw Exception('Activity time is required.');
     }
 
     if (description.trim().isEmpty) {
-      throw Exception(
-        'Activity description is required.',
-      );
+      throw Exception('Activity description is required.');
     }
 
     if (availableSlots <= 0) {
-      throw Exception(
-        'Available slots must be greater than 0.',
-      );
+      throw Exception('Available slots must be greater than 0.');
     }
 
-    DocumentReference<
-        Map<String, dynamic>>
-    activityRef =
-    _firestore
-        .collection(
-      'volunteer_activities',
-    )
+    DocumentReference<Map<String, dynamic>> activityRef = _firestore
+        .collection('volunteer_activities')
         .doc(activityId);
 
-    DocumentSnapshot<
-        Map<String, dynamic>>
-    snapshot =
-    await activityRef.get();
+    DocumentSnapshot<Map<String, dynamic>> snapshot = await activityRef.get();
 
     if (!snapshot.exists) {
-      throw Exception(
-        'Activity not found.',
-      );
+      throw Exception('Activity not found.');
     }
 
-    Map<String, dynamic> activity =
-    snapshot.data()!;
+    Map<String, dynamic> activity = snapshot.data()!;
 
     if (activity['creatorId'] != uid) {
-      throw Exception(
-        'You can only edit activities created by you.',
-      );
+      throw Exception('You can only edit activities created by you.');
     }
 
     await activityRef.update({
-      'title':
-      title.trim(),
+      'title': title.trim(),
 
-      'location':
-      location.trim(),
+      'location': location.trim(),
 
-      'date':
-      Timestamp.fromDate(
-        date,
-      ),
+      'date': Timestamp.fromDate(date),
 
-      'time':
-      time.trim(),
+      'time': time.trim(),
 
-      'description':
-      description.trim(),
+      'description': description.trim(),
 
-      'availableSlots':
-      availableSlots,
+      'availableSlots': availableSlots,
 
-      'updatedAt':
-      FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 
+  static Future<void> deleteActivity({required String activityId}) async {
+    String uid = getCurrentUserId();
 
-  static Future<void> deleteActivity({
-    required String activityId,
-  }) async {
-    String uid =
-    getCurrentUserId();
-
-    DocumentReference<
-        Map<String, dynamic>>
-    activityRef =
-    _firestore
-        .collection(
-      'volunteer_activities',
-    )
+    DocumentReference<Map<String, dynamic>> activityRef = _firestore
+        .collection('volunteer_activities')
         .doc(activityId);
 
-    DocumentSnapshot<
-        Map<String, dynamic>>
-    snapshot =
-    await activityRef.get();
+    DocumentSnapshot<Map<String, dynamic>> snapshot = await activityRef.get();
 
     if (!snapshot.exists) {
-      throw Exception(
-        'Activity not found.',
-      );
+      throw Exception('Activity not found.');
     }
 
-    Map<String, dynamic> activity =
-    snapshot.data()!;
+    Map<String, dynamic> activity = snapshot.data()!;
 
     if (activity['creatorId'] != uid) {
-      throw Exception(
-        'You can only delete activities created by you.',
-      );
+      throw Exception('You can only delete activities created by you.');
     }
 
     await activityRef.delete();
   }
 
+  static Future<String?> applyActivity({required String activityId}) async {
+    String uid = getCurrentUserId();
 
-  static Future<String?> applyActivity({
-    required String activityId,
-  }) async {
-    String uid =
-    getCurrentUserId();
-
-    bool volunteer =
-    await isRegisteredVolunteer();
+    bool volunteer = await isRegisteredVolunteer();
 
     if (!volunteer) {
       return 'Please register as a volunteer before applying for an activity.';
     }
 
-    DocumentReference<
-        Map<String, dynamic>>
-    activityRef =
-    _firestore
-        .collection(
-      'volunteer_activities',
-    )
+    DocumentReference<Map<String, dynamic>> activityRef = _firestore
+        .collection('volunteer_activities')
         .doc(activityId);
 
-    String applicationId =
-        '${uid}_$activityId';
+    String applicationId = '${uid}_$activityId';
 
-    DocumentReference<
-        Map<String, dynamic>>
-    applicationRef =
-    _firestore
-        .collection(
-      'applications',
-    )
-        .doc(
-      applicationId,
-    );
+    DocumentReference<Map<String, dynamic>> applicationRef = _firestore
+        .collection('applications')
+        .doc(applicationId);
 
     try {
-      await _firestore.runTransaction(
-            (transaction) async {
-          DocumentSnapshot<
-              Map<String, dynamic>>
-          activitySnapshot =
-          await transaction.get(
-            activityRef,
+      await _firestore.runTransaction((transaction) async {
+        DocumentSnapshot<Map<String, dynamic>> activitySnapshot =
+            await transaction.get(activityRef);
+
+        DocumentSnapshot<Map<String, dynamic>> applicationSnapshot =
+            await transaction.get(applicationRef);
+
+        if (!activitySnapshot.exists) {
+          throw Exception('Activity not found.');
+        }
+
+        if (applicationSnapshot.exists) {
+          throw Exception('You already applied for this activity.');
+        }
+
+        Map<String, dynamic> activity = activitySnapshot.data()!;
+
+        if (activity['creatorId'] == uid) {
+          throw Exception(
+            'You cannot apply for an activity created by yourself.',
           );
+        }
 
-          DocumentSnapshot<
-              Map<String, dynamic>>
-          applicationSnapshot =
-          await transaction.get(
-            applicationRef,
-          );
+        int slots = activity['availableSlots'] ?? 0;
 
-          if (!activitySnapshot.exists) {
-            throw Exception(
-              'Activity not found.',
-            );
-          }
+        if (slots <= 0) {
+          throw Exception('No available slots.');
+        }
 
-          if (applicationSnapshot.exists) {
-            throw Exception(
-              'You already applied for this activity.',
-            );
-          }
+        transaction.update(activityRef, {'availableSlots': slots - 1});
 
-          Map<String, dynamic> activity =
-          activitySnapshot.data()!;
+        transaction.set(applicationRef, {
+          'userId': uid,
 
-          if (activity['creatorId'] ==
-              uid) {
-            throw Exception(
-              'You cannot apply for an activity created by yourself.',
-            );
-          }
+          'activityId': activityId,
 
-          int slots =
-              activity[
-              'availableSlots'] ??
-                  0;
+          'activityTitle': activity['title'],
 
-          if (slots <= 0) {
-            throw Exception(
-              'No available slots.',
-            );
-          }
+          'activityLocation': activity['location'],
 
-          transaction.update(
-            activityRef,
-            {
-              'availableSlots':
-              slots - 1,
-            },
-          );
+          'activityDate': activity['date'],
 
-          transaction.set(
-            applicationRef,
-            {
-              'userId':
-              uid,
+          'status': 'Applied',
 
-              'activityId':
-              activityId,
-
-              'activityTitle':
-              activity['title'],
-
-              'activityLocation':
-              activity['location'],
-
-              'activityDate':
-              activity['date'],
-
-              'status':
-              'Applied',
-
-              'appliedAt':
-              FieldValue
-                  .serverTimestamp(),
-            },
-          );
-        },
-      );
+          'appliedAt': FieldValue.serverTimestamp(),
+        });
+      });
 
       return null;
     } catch (e) {
-      return e
-          .toString()
-          .replaceFirst(
-        'Exception: ',
-        '',
-      );
+      return e.toString().replaceFirst('Exception: ', '');
     }
   }
 
-
-  static Stream<
-      QuerySnapshot<Map<String, dynamic>>>
-  getApplicationHistory() {
-    String uid =
-    getCurrentUserId();
+  static Stream<QuerySnapshot<Map<String, dynamic>>> getApplicationHistory() {
+    String uid = getCurrentUserId();
 
     return _firestore
-        .collection(
-      'applications',
-    )
-        .where(
-      'userId',
-      isEqualTo: uid,
-    )
+        .collection('applications')
+        .where('userId', isEqualTo: uid)
         .snapshots();
   }
 }

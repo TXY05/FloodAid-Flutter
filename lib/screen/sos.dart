@@ -1,9 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:floodaid_flutter/screen/sos_history.dart';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 
 class SosScreen extends StatefulWidget {
-  const SosScreen({super.key});
+  final Function(int) onNavigateToTab;
+
+  const SosScreen({super.key, required this.onNavigateToTab});
 
   @override
   State<SosScreen> createState() => _SosScreenState();
@@ -13,7 +16,9 @@ class _SosScreenState extends State<SosScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final descriptionController = TextEditingController();
-  final locationController = TextEditingController();
+  final addressController = TextEditingController();
+  final districtController = TextEditingController();
+  final stateController = TextEditingController();
 
   String? helpType;
   String? floodSituation;
@@ -25,9 +30,6 @@ class _SosScreenState extends State<SosScreen> {
   int disabled = 0;
 
   bool loading = false;
-
-  double? latitude;
-  double? longitude;
 
   final helpTypes = [
     'Rescue',
@@ -53,43 +55,6 @@ class _SosScreenState extends State<SosScreen> {
     super.dispose();
   }
 
-  Future<void> getLocation() async {
-    bool serviceEnabled;
-
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
-
-    if (!serviceEnabled) {
-      showMessage('Please enable location services.');
-      return;
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-
-      if (permission == LocationPermission.denied) {
-        showMessage('Location permission denied.');
-        return;
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      showMessage(
-        'Location permission is permanently denied. '
-        'Please enable it from settings.',
-      );
-      return;
-    }
-
-    final position = await Geolocator.getCurrentPosition();
-
-    setState(() {
-      latitude = position.latitude;
-      longitude = position.longitude;
-    });
-  }
-
   Future<void> submitSOS() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -105,10 +70,7 @@ class _SosScreenState extends State<SosScreen> {
       return;
     }
 
-    if (latitude == null || longitude == null) {
-      showMessage('Please get your current location.');
-      return;
-    }
+    final user = FirebaseAuth.instance.currentUser;
 
     setState(() {
       loading = true;
@@ -116,6 +78,8 @@ class _SosScreenState extends State<SosScreen> {
 
     try {
       await FirebaseFirestore.instance.collection('sos_requests').add({
+        'userId': user?.uid,
+
         'helpType': helpType,
         'floodSituation': floodSituation,
         'waterLevel': waterLevel,
@@ -125,13 +89,12 @@ class _SosScreenState extends State<SosScreen> {
         'elderly': elderly,
         'disabled': disabled,
 
+        'address': addressController.text.trim(),
+        'district': districtController.text.trim(),
+        'state': stateController.text.trim(),
         'description': descriptionController.text.trim(),
 
-        'latitude': latitude,
-        'longitude': longitude,
-
         'status': 'pending',
-
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -151,7 +114,7 @@ class _SosScreenState extends State<SosScreen> {
               TextButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  Navigator.pop(context);
+                  widget.onNavigateToTab(0);
                 },
                 child: const Text('OK'),
               ),
@@ -208,8 +171,20 @@ class _SosScreenState extends State<SosScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Flood Assistance'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'SOS History',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SosHistoryScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
 
       body: SafeArea(
@@ -266,60 +241,34 @@ class _SosScreenState extends State<SosScreen> {
 
                 const Text(
                   'Location',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 10),
 
                 TextFormField(
-                  controller: locationController,
-
-                  style: const TextStyle(
-                    color: Colors.white,
-                  ),
-
+                  controller: addressController,
                   decoration: InputDecoration(
                     hintText: 'Enter your current location',
-                    hintStyle: const TextStyle(
-                      color: Colors.white54,
-                    ),
-
-                    prefixIcon: const Icon(
-                      Icons.location_on,
-                      color: Colors.white,
-                    ),
+                    prefixIcon: const Icon(Icons.location_on),
 
                     enabledBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(
-                        color: Colors.white54,
-                      ),
+                      borderSide: const BorderSide(),
                       borderRadius: BorderRadius.circular(10),
                     ),
 
                     focusedBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(
-                        color: Colors.white,
-                        width: 2,
-                      ),
+                      borderSide: const BorderSide(width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
 
                     errorBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(
-                        color: Colors.red,
-                      ),
+                      borderSide: const BorderSide(color: Colors.red),
                       borderRadius: BorderRadius.circular(10),
                     ),
 
                     focusedErrorBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(
-                        color: Colors.red,
-                        width: 2,
-                      ),
+                      borderSide: const BorderSide(color: Colors.red, width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -332,7 +281,80 @@ class _SosScreenState extends State<SosScreen> {
                     return null;
                   },
                 ),
+                const SizedBox(height: 10),
 
+                TextFormField(
+                  controller: districtController,
+                  decoration: InputDecoration(
+                    hintText: 'Enter your current district',
+                    prefixIcon: const Icon(Icons.location_on),
+
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    errorBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.red),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.red, width: 2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter your district.';
+                    }
+
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 10),
+
+                TextFormField(
+                  controller: stateController,
+                  decoration: InputDecoration(
+                    hintText: 'Enter your current state',
+                    prefixIcon: const Icon(Icons.location_on),
+
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    errorBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.red),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: Colors.red, width: 2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter your state.';
+                    }
+
+                    return null;
+                  },
+                ),
                 const SizedBox(height: 30),
 
                 const Text(
@@ -343,8 +365,7 @@ class _SosScreenState extends State<SosScreen> {
                 const SizedBox(height: 10),
 
                 DropdownButtonFormField<String>(
-                  value: floodSituation,
-                  dropdownColor: const Color(0xFF202827),
+                  initialValue: floodSituation,
                   decoration: InputDecoration(
                     hintText: 'Select your situation',
                     enabledBorder: OutlineInputBorder(
@@ -375,8 +396,7 @@ class _SosScreenState extends State<SosScreen> {
                 const SizedBox(height: 10),
 
                 DropdownButtonFormField<String>(
-                  value: waterLevel,
-                  dropdownColor: const Color(0xFF202827),
+                  initialValue: waterLevel,
                   decoration: InputDecoration(
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),

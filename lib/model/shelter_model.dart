@@ -5,6 +5,7 @@ class Shelter {
   final int id;
   final double latitude;
   final double longitude;
+  final int capacity;
 
   Shelter({
     required this.address,
@@ -13,10 +14,10 @@ class Shelter {
     required this.id,
     required this.latitude,
     required this.longitude,
+    required this.capacity,
   });
 
   factory Shelter.fromMap(Map<String, dynamic> data) {
-
     return Shelter(
       address: data['address'] ?? '',
       descriptions: data['descriptions'] ?? '',
@@ -24,6 +25,7 @@ class Shelter {
       id: data['id'] ?? 0,
       latitude: (data['latitude'] as num).toDouble(),
       longitude: (data['longitude'] as num).toDouble(),
+      capacity: data['capacity'] ?? 0,
     );
   }
 
@@ -35,6 +37,7 @@ class Shelter {
       'id': id,
       'latitude': latitude,
       'longitude': longitude,
+      'capacity': capacity,
     };
   }
 }

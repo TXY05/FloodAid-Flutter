@@ -32,14 +32,9 @@ class ProfileScreen extends StatelessWidget {
             children: [
               const CircleAvatar(
                 radius: 65,
-                backgroundColor:
-                Color(0xFF6A50B5),
+                backgroundColor: Color(0xFF6A50B5),
 
-                child: Icon(
-                  Icons.person,
-                  size: 90,
-                  color: Colors.black,
-                ),
+                child: Icon(Icons.person, size: 90, color: Colors.black),
               ),
 
               const SizedBox(height: 25),
@@ -101,10 +96,7 @@ class ProfileScreen extends StatelessWidget {
 
   static Widget info(String title, String value) {
     return Card(
-      margin:
-      const EdgeInsets.only(
-        bottom: 12,
-      ),
+      margin: const EdgeInsets.only(bottom: 12),
 
       child: ListTile(
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -123,16 +115,10 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
-class _EditProfileScreenState
-    extends State<
-        EditProfileScreen> {
-  final GlobalKey<FormState>
-  formKey =
-  GlobalKey<FormState>();
-
-  late TextEditingController
-  usernameController;
+  late TextEditingController usernameController;
 
   late TextEditingController phoneController;
 
@@ -144,7 +130,6 @@ class _EditProfileScreenState
   late String selectedLocation;
 
   bool loading = false;
-
 
   final List<String> locations = [
     'Johor',
@@ -164,41 +149,24 @@ class _EditProfileScreenState
     'Labuan',
   ];
 
-
   @override
   void initState() {
     super.initState();
 
-    usernameController =
-        TextEditingController(
-          text:
-          widget.data['username']
-              ?.toString() ??
-              '',
-        );
+    usernameController = TextEditingController(
+      text: widget.data['username']?.toString() ?? '',
+    );
 
-    phoneController =
-        TextEditingController(
-          text:
-          widget.data['phone']
-              ?.toString() ??
-              '',
-        );
+    phoneController = TextEditingController(
+      text: widget.data['phone']?.toString() ?? '',
+    );
 
-    String currentLocation =
-        widget.data[
-        'preferredLocation']
-            ?.toString() ??
-            '';
+    String currentLocation = widget.data['preferredLocation']?.toString() ?? '';
 
-    if (locations.contains(
-      currentLocation,
-    )) {
-      selectedLocation =
-          currentLocation;
+    if (locations.contains(currentLocation)) {
+      selectedLocation = currentLocation;
     } else {
-      selectedLocation =
-      'Kuala Lumpur';
+      selectedLocation = 'Kuala Lumpur';
     }
   }
 
@@ -210,17 +178,12 @@ class _EditProfileScreenState
     super.dispose();
   }
 
-
-  String? validateUsername(
-      String? value,
-      ) {
-    if (value == null ||
-        value.trim().isEmpty) {
+  String? validateUsername(String? value) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter username.';
     }
 
-    String username =
-    value.trim();
+    String username = value.trim();
 
     if (username.length < 3) {
       return 'Username must contain at least 3 characters.';
@@ -230,49 +193,31 @@ class _EditProfileScreenState
       return 'Username cannot exceed 20 characters.';
     }
 
-    RegExp usernamePattern =
-    RegExp(
-      r'^[a-zA-Z0-9_ ]+$',
-    );
+    RegExp usernamePattern = RegExp(r'^[a-zA-Z0-9_ ]+$');
 
-    if (!usernamePattern
-        .hasMatch(username)) {
+    if (!usernamePattern.hasMatch(username)) {
       return 'Username can only contain letters, numbers, spaces and _.';
     }
 
     return null;
   }
 
-
-  String? validatePhone(
-      String? value,
-      ) {
-    if (value == null ||
-        value.trim().isEmpty) {
+  String? validatePhone(String? value) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter phone number.';
     }
 
-    String phone =
-    value.replaceAll(
-      RegExp(r'[\s-]'),
-      '',
-    );
+    String phone = value.replaceAll(RegExp(r'[\s-]'), '');
 
-    if (!RegExp(
-      r'^01\d{8,9}$',
-    ).hasMatch(phone)) {
+    if (!RegExp(r'^01\d{8,9}$').hasMatch(phone)) {
       return 'Please enter a valid Malaysian phone number.';
     }
 
     return null;
   }
 
-
-
-  Future<void>
-  saveProfile() async {
-    if (!formKey.currentState!
-        .validate()) {
+  Future<void> saveProfile() async {
+    if (!formKey.currentState!.validate()) {
       return;
     }
 
@@ -280,54 +225,29 @@ class _EditProfileScreenState
       loading = true;
     });
 
-    String cleanUsername =
-    usernameController.text
-        .trim();
+    String cleanUsername = usernameController.text.trim();
 
-    String cleanPhone =
-    phoneController.text
-        .replaceAll(
-      RegExp(r'[\s-]'),
-      '',
-    );
+    String cleanPhone = phoneController.text.replaceAll(RegExp(r'[\s-]'), '');
 
     try {
-      await AuthService
-          .updateProfile(
-        username:
-        cleanUsername,
+      await AuthService.updateProfile(
+        username: cleanUsername,
 
-        phone:
-        cleanPhone,
+        phone: cleanPhone,
 
-        preferredLocation:
-        selectedLocation,
+        preferredLocation: selectedLocation,
 
-        emergencyName:
-        widget.data[
-        'emergencyName']
-            ?.toString() ??
-            '',
+        emergencyName: widget.data['emergencyName']?.toString() ?? '',
 
-        emergencyPhone:
-        widget.data[
-        'emergencyPhone']
-            ?.toString() ??
-            '',
+        emergencyPhone: widget.data['emergencyPhone']?.toString() ?? '',
       );
 
       if (!mounted) {
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Profile updated successfully.',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated successfully.')),
       );
 
       Navigator.pop(context);
@@ -342,222 +262,136 @@ class _EditProfileScreenState
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Update failed: $e',
-          ),
-        ),
-      );
+      ).showSnackBar(SnackBar(content: Text('Update failed: $e')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title:
-        const Text(
-          'Update Profile',
-        ),
-      ),
+      appBar: AppBar(title: const Text('Update Profile')),
 
       body: Form(
         key: formKey,
 
         child: ListView(
-          padding:
-          const EdgeInsets.all(
-            20,
-          ),
+          padding: const EdgeInsets.all(20),
 
           children: [
             TextFormField(
-              controller:
-              usernameController,
+              controller: usernameController,
 
-              textInputAction:
-              TextInputAction.next,
+              textInputAction: TextInputAction.next,
 
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Username',
+              decoration: const InputDecoration(
+                labelText: 'Username',
 
-                hintText:
-                'Enter your username',
+                hintText: 'Enter your username',
 
-                prefixIcon:
-                Icon(
-                  Icons.person_outline,
-                ),
+                prefixIcon: Icon(Icons.person_outline),
 
-                border:
-                OutlineInputBorder(),
+                border: OutlineInputBorder(),
               ),
 
-              validator:
-              validateUsername,
+              validator: validateUsername,
             ),
 
-            const SizedBox(
-              height: 18,
-            ),
+            const SizedBox(height: 18),
 
             TextFormField(
-              initialValue:
-              widget.data['email']
-                  ?.toString() ??
-                  '',
+              initialValue: widget.data['email']?.toString() ?? '',
 
               readOnly: true,
 
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Email',
+              decoration: const InputDecoration(
+                labelText: 'Email',
 
-                prefixIcon:
-                Icon(
-                  Icons.email_outlined,
-                ),
+                prefixIcon: Icon(Icons.email_outlined),
 
-                helperText:
-                'Email cannot be changed here.',
+                helperText: 'Email cannot be changed here.',
 
-                border:
-                OutlineInputBorder(),
+                border: OutlineInputBorder(),
               ),
             ),
 
-            const SizedBox(
-              height: 18,
-            ),
+            const SizedBox(height: 18),
 
             TextFormField(
-              controller:
-              phoneController,
+              controller: phoneController,
 
-              keyboardType:
-              TextInputType.phone,
+              keyboardType: TextInputType.phone,
 
-              textInputAction:
-              TextInputAction.done,
+              textInputAction: TextInputAction.done,
 
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Phone Number',
+              decoration: const InputDecoration(
+                labelText: 'Phone Number',
 
-                hintText:
-                'Example: 0123456789',
+                hintText: 'Example: 0123456789',
 
-                prefixIcon:
-                Icon(
-                  Icons.phone_outlined,
-                ),
+                prefixIcon: Icon(Icons.phone_outlined),
 
-                border:
-                OutlineInputBorder(),
+                border: OutlineInputBorder(),
               ),
 
-              validator:
-              validatePhone,
+              validator: validatePhone,
             ),
 
-            const SizedBox(
-              height: 18,
-            ),
+            const SizedBox(height: 18),
 
-            DropdownButtonFormField<
-                String>(
-              initialValue:
-              selectedLocation,
+            DropdownButtonFormField<String>(
+              initialValue: selectedLocation,
 
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Preferred Location',
+              decoration: const InputDecoration(
+                labelText: 'Preferred Location',
 
-                prefixIcon:
-                Icon(
-                  Icons
-                      .location_on_outlined,
-                ),
+                prefixIcon: Icon(Icons.location_on_outlined),
 
-                border:
-                OutlineInputBorder(),
+                border: OutlineInputBorder(),
               ),
 
-              items: locations
-                  .map(
-                    (location) {
-                  return DropdownMenuItem<
-                      String>(
-                    value:
-                    location,
+              items: locations.map((location) {
+                return DropdownMenuItem<String>(
+                  value: location,
 
-                    child:
-                    Text(
-                      location,
-                    ),
-                  );
-                },
-              ).toList(),
+                  child: Text(location),
+                );
+              }).toList(),
 
               onChanged: loading
                   ? null
                   : (value) {
-                if (value !=
-                    null) {
-                  setState(() {
-                    selectedLocation =
-                        value;
-                  });
-                }
-              },
+                      if (value != null) {
+                        setState(() {
+                          selectedLocation = value;
+                        });
+                      }
+                    },
             ),
 
-            const SizedBox(
-              height: 30,
-            ),
+            const SizedBox(height: 30),
 
             SizedBox(
               height: 50,
 
-              child:
-              ElevatedButton.icon(
-                onPressed:
-                loading
-                    ? null
-                    : saveProfile,
+              child: ElevatedButton.icon(
+                onPressed: loading ? null : saveProfile,
 
                 icon: loading
-                    ? const SizedBox
-                    .shrink()
-                    : const Icon(
-                  Icons.save,
-                ),
+                    ? const SizedBox.shrink()
+                    : const Icon(Icons.save),
 
                 label: loading
                     ? const SizedBox(
-                  width: 22,
-                  height: 22,
+                        width: 22,
+                        height: 22,
 
-                  child:
-                  CircularProgressIndicator(
-                    strokeWidth:
-                    2,
-                  ),
-                )
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Text(
-                  'Save Changes',
+                        'Save Changes',
 
-                  style:
-                  TextStyle(
-                    fontSize: 16,
-                  ),
-                ),
+                        style: TextStyle(fontSize: 16),
+                      ),
               ),
             ),
           ],
@@ -566,4 +400,3 @@ class _EditProfileScreenState
     );
   }
 }
-

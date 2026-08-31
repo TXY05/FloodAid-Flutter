@@ -13,7 +13,6 @@ final ThemeData lightTheme = ThemeData(
 
     surface: AppColors.blue40,
     onSurface: Colors.black,
-
   ),
   scaffoldBackgroundColor: AppColors.blueGrey40,
 );

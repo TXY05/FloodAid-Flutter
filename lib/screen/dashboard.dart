@@ -1,8 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:floodaid_flutter/model/status_model.dart';
 import 'package:floodaid_flutter/screen/profile.dart';
+import 'package:floodaid_flutter/screen/sos_history.dart';
 import 'package:floodaid_flutter/services/data_services.dart';
 import 'package:flutter/material.dart';
-import 'package:floodaid_flutter/services/auth_service.dart';
 
 class Dashboard extends StatefulWidget {
   final Function(int) onNavigateToTab;
@@ -20,44 +21,78 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   FloodStatus? currentFloodStatus;
-  String selectedLocation = '';
-  final List<String> locations = [
-    'Johor',
-    'Kedah',
-    'Kelantan',
-    'Melaka',
-    'Negeri Sembilan',
-    'Pahang',
-    'Perlis',
-    'Pulau Pinang',
-    'Perak',
-    'Sabah',
-    'Selangor',
-    'Sarawak',
-    'Terengganu',
-    'Kuala Lumpur',
-    'Labuan',
-  ];
 
-  Future<void> loadFloodStatus(String location) async {
-    final data = await FloodDataService.getStatus(location);
+  Map<String, dynamic>? monitoredStation;
+  List<Map<String, dynamic>> sosRequests = [];
+  bool isLoadingSos = true;
+  bool isLoading = true;
 
-    if (!mounted) {
-      return;
+  @override
+  void initState() {
+    super.initState();
+    loadMonitoredStation();
+    loadSosRequests();
+  }
+
+  Future<void> loadSosRequests() async {
+    try {
+      final data = await FloodDataService.getMySosRequests();
+
+      if (!mounted) return;
+
+      setState(() {
+        sosRequests = data;
+        isLoadingSos = false;
+      });
+    } catch (e) {
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingSos = false;
+      });
     }
+  }
 
-    setState(() {
-      currentFloodStatus = data;
-    });
+  Future<void> loadMonitoredStation() async {
+    try {
+      final station = await FloodDataService.getMonitoredStation();
+
+      if (!mounted) return;
+
+      if (station == null) {
+        setState(() {
+          monitoredStation = null;
+          currentFloodStatus = null;
+          isLoading = false;
+        });
+
+        return;
+      }
+
+      final status = await FloodDataService.getMonitoredStationStatus();
+
+      if (!mounted) return;
+
+      setState(() {
+        monitoredStation = station;
+        currentFloodStatus = status;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("FloodAid"),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        title: const Text('FloodAid'),
         actions: [
           IconButton(
             icon: const Icon(Icons.person),
@@ -69,30 +104,45 @@ class _DashboardState extends State<Dashboard> {
               );
             },
           ),
-          // DARK MODE
+
           IconButton(
             icon: const Icon(Icons.dark_mode),
             onPressed: widget.onToggleTheme,
           ),
         ],
       ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            FloodStatusHeader(
-              status: currentFloodStatus?.status ?? 'unknown',
-              locations: locations,
-              selectedLocation: selectedLocation,
-              onNavigateToTab: widget.onNavigateToTab,
-              onLocationChanged: (location) {
-                if (location != null) {
-                  setState(() {
-                    selectedLocation = location;
-                  });
-                  loadFloodStatus(location);
-                }
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: CircularProgressIndicator(),
+              )
+            else
+              FloodStatusHeader(
+                status: currentFloodStatus,
+                monitoredStation: monitoredStation,
+                onChooseStation: () {
+                  widget.onNavigateToTab(2);
+                },
+              ),
+
+            const SizedBox(height: 40),
+
+            SosRequestHistory(
+              requests: sosRequests,
+              isLoading: isLoadingSos,
+              onViewAll: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SosHistoryScreen(),
+                  ),
+                );
               },
             ),
           ],
@@ -102,238 +152,174 @@ class _DashboardState extends State<Dashboard> {
   }
 }
 
-class FloodStatusHeader extends StatefulWidget {
-  final String status;
-  final List<String> locations;
-  final String selectedLocation;
-  final ValueChanged<String?>? onLocationChanged;
-
-  final Function(int) onNavigateToTab;
+class FloodStatusHeader extends StatelessWidget {
+  final FloodStatus? status;
+  final Map<String, dynamic>? monitoredStation;
+  final VoidCallback onChooseStation;
 
   const FloodStatusHeader({
     super.key,
-    this.status = 'danger',
-    required this.locations,
-    required this.selectedLocation,
-    this.onLocationChanged,
-    required this.onNavigateToTab,
+    required this.status,
+    required this.monitoredStation,
+    required this.onChooseStation,
   });
 
-  @override
-  State<FloodStatusHeader> createState() => _FloodStatusHeaderState();
-}
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'normal':
+        return Colors.green;
 
-class _FloodStatusHeaderState extends State<FloodStatusHeader> {
-  late String? selectedLocation;
+      case 'alert':
+        return Colors.amber;
 
-  @override
-  void initState() {
-    super.initState();
-    selectedLocation = widget.selectedLocation.isEmpty
-        ? null
-        : widget.selectedLocation;
+      case 'warning':
+        return Colors.orange;
+
+      case 'danger':
+        return Colors.red;
+
+      default:
+        return Colors.grey;
+    }
+  }
+
+  IconData _getStatusIcon(String status) {
+    switch (status.toLowerCase()) {
+      case 'normal':
+        return Icons.check_circle;
+
+      case 'alert':
+        return Icons.crisis_alert;
+
+      case 'warning':
+        return Icons.warning;
+
+      case 'danger':
+        return Icons.dangerous;
+
+      default:
+        return Icons.help_outline;
+    }
+  }
+
+  String _getStatusMessage(String status) {
+    switch (status.toLowerCase()) {
+      case 'normal':
+        return 'Safe';
+
+      case 'alert':
+        return 'Alert';
+
+      case 'warning':
+        return 'Warning';
+
+      case 'danger':
+        return 'Danger';
+
+      default:
+        return 'Unknown Status';
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    late Color iconColor;
-    late Color textColor;
-    late String message;
-    late IconData icon;
+    // ----------------------------------------------------------
+    // NO MONITORED STATION
+    // ----------------------------------------------------------
 
-    switch (widget.status) {
-      case 'normal':
-        iconColor = Colors.green;
-        textColor = Colors.green;
-        message = 'Safe';
-        icon = Icons.check_circle;
-        break;
+    if (status == null || monitoredStation == null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.location_off, size: 64, color: Colors.grey),
 
-      case 'alert':
-        iconColor = const Color(0xFFDFDF3F);
-        textColor = const Color(0xFFDFDF3F);
-        message = 'Alert';
-        icon = Icons.crisis_alert_outlined;
-        break;
+          const SizedBox(height: 16),
 
-      case 'warning':
-        iconColor = Colors.orange;
-        textColor = Colors.orange;
-        message = 'Warning';
-        icon = Icons.warning;
-        break;
+          const Text(
+            'No station selected',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
 
-      case 'danger':
-        iconColor = Colors.red;
-        textColor = Colors.red;
-        message = 'Danger';
-        icon = Icons.dangerous;
-        break;
+          const SizedBox(height: 8),
 
-      default:
-        iconColor = Colors.grey;
-        textColor = Colors.grey;
-        message = 'Unknown Status';
-        icon = Icons.help;
+          const Text(
+            'Select a station from Flood Status '
+            'to monitor it here.',
+            textAlign: TextAlign.center,
+          ),
+
+          const SizedBox(height: 16),
+
+          ElevatedButton.icon(
+            onPressed: onChooseStation,
+            icon: const Icon(Icons.location_on),
+            label: const Text('Choose Station'),
+          ),
+        ],
+      );
     }
+
+    // ----------------------------------------------------------
+    // MONITORED STATION
+    // ----------------------------------------------------------
+
+    final currentStatus = status!.status.toLowerCase();
+
+    final color = _getStatusColor(currentStatus);
+
+    final icon = _getStatusIcon(currentStatus);
+
+    final message = _getStatusMessage(currentStatus);
+
+    final stationName =
+        monitoredStation!['stationName']?.toString() ?? status!.stationName;
+
+    final districtName =
+        monitoredStation!['districtName']?.toString() ?? status!.district;
+
+    final stateName =
+        monitoredStation!['stateName']?.toString() ?? status!.state;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: 64, color: iconColor),
+        Icon(icon, size: 64, color: color),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
         Text(
           message,
-          style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
-        ),
-
-        const SizedBox(height: 8),
-
-        SizedBox(
-          width: 150,
-          child: DropdownButton<String>(
-            isExpanded: true,
-            focusColor: Colors.transparent,
-            value: selectedLocation,
-            hint: const Text('Select a location'),
-            items: widget.locations.map((location) {
-              return DropdownMenuItem<String>(
-                value: location,
-                child: Text(location),
-              );
-            }).toList(),
-            onChanged: (location) {
-              if (location == null) {
-                return;
-              }
-
-              setState(() {
-                selectedLocation = location;
-              });
-
-              widget.onLocationChanged?.call(location);
-            },
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: color,
           ),
         ),
 
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const Icon(Icons.check_circle, color: Colors.green, size: 20),
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Text(
-                'Safe',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-
-            const SizedBox(width: 24),
-
-            const Icon(Icons.dangerous, color: Colors.red, size: 20),
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Text(
-                'Flooded',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 8),
+        const SizedBox(height: 20),
 
         Text(
-          'Press the button above to change districts.',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: Colors.grey),
+          stationName,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 64),
-        Container(
-          color: Color(0xFFFFF9C4),
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            children: [
-              GridView.count(
-                crossAxisCount: 2,
-                crossAxisSpacing: 32,
-                mainAxisSpacing: 16,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  FeatureCard(
-                    title: 'SOS',
-                    icon: Icons.sos_outlined,
-                    color: Color(0xFF624CC7),
-                    size: 60,
-                    onClick: () {
-                      widget.onNavigateToTab(1);
-                    },
-                  ),
-                  FeatureCard(
-                    title: 'Flood Status',
-                    icon: Icons.warning,
-                    color: Color(0xFFEF5350),
-                    size: 60,
-                    onClick: () {
-                      widget.onNavigateToTab(2);
-                    },
-                  ),
-                  FeatureCard(
-                    title: 'Shelter Map',
-                    icon: Icons.place,
-                    color: Color(0xFF42A5F5),
-                    size: 60,
-                    onClick: () {
-                      widget.onNavigateToTab(3);
-                    },
-                  ),
-                  FeatureCard(
-                    title: 'Volunteer',
-                    icon: Icons.health_and_safety,
-                    color: Color(0xFF58BD85),
-                    size: 60,
-                    onClick: () {
-                      widget.onNavigateToTab(4);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
 
-              // ==============================
-              // LOGOUT BUTTON
-              // ==============================
-              ElevatedButton(
-                onPressed: () async {
-                  try {
-                    await AuthService.logout();
-                  } catch (e) {
-                    if (!context.mounted) {
-                      return;
-                    }
+        const SizedBox(height: 4),
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Logout failed: $e')),
-                    );
-                  }
-                },
-                child: const Text('Logout', style: TextStyle(fontSize: 20)),
-              ),
-            ],
+        Text(
+          '$districtName, $stateName',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.grey, fontSize: 14),
+        ),
+
+        const SizedBox(height: 16),
+
+        if (status!.waterLevel != null)
+          Text(
+            'Water Level: '
+            '${status!.waterLevel} m',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
-        ),
       ],
     );
   }
@@ -383,6 +369,171 @@ class FeatureCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class SosRequestHistory extends StatelessWidget {
+  final List<Map<String, dynamic>> requests;
+  final bool isLoading;
+  final VoidCallback onViewAll;
+
+  const SosRequestHistory({
+    super.key,
+    required this.requests,
+    required this.isLoading,
+    required this.onViewAll,
+  });
+
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return Colors.green;
+
+      case 'rejected':
+        return Colors.red;
+
+      case 'completed':
+        return Colors.blue;
+
+      case 'cancelled':
+        return Colors.grey;
+
+      default:
+        return Colors.orange;
+    }
+  }
+
+  String _formatDate(dynamic value) {
+    if (value == null) {
+      return 'Unknown date';
+    }
+
+    if (value is Timestamp) {
+      final date = value.toDate();
+
+      return '${date.day.toString().padLeft(2, '0')}/'
+          '${date.month.toString().padLeft(2, '0')}/'
+          '${date.year} '
+          '${date.hour.toString().padLeft(2, '0')}:'
+          '${date.minute.toString().padLeft(2, '0')}';
+    }
+
+    return value.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'SOS Request History',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+
+            TextButton(onPressed: onViewAll, child: const Text('View All')),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        if (isLoading)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: CircularProgressIndicator(),
+            ),
+          )
+        else if (requests.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.sos_outlined,
+                      size: 45,
+                      color: Colors.grey,
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    const Text(
+                      'No SOS requests',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    const Text(
+                      'Your SOS request history '
+                      'will appear here.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: requests.length,
+            itemBuilder: (context, index) {
+              final request = requests[index];
+
+              final status = request['status']?.toString() ?? 'unknown';
+
+              final statusColor = _getStatusColor(status);
+
+              final helpType = request['helpType']?.toString() ?? 'SOS Request';
+
+              final district = request['district']?.toString() ?? '';
+
+              final state = request['state']?.toString() ?? '';
+
+              final date = _formatDate(request['createdAt']);
+
+              return Card(
+                elevation: 3,
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  title: Text(
+                    helpType,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text('$district, $state'),
+                      const SizedBox(height: 2),
+                      Text(date),
+                      const SizedBox(height: 4),
+                      Text(
+                        status.toUpperCase(),
+                        style: TextStyle(
+                          color: statusColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  isThreeLine: true,
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

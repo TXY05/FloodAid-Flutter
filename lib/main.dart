@@ -123,7 +123,7 @@ class _MyHomePageState extends State<MyHomePage> {
       onNavigateToTab: onNavigateToTab,
       onToggleTheme: widget.onToggleTheme,
     ),
-    const SosScreen(),
+    SosScreen(onNavigateToTab: onNavigateToTab),
     const StatusScreen(),
     const MapScreen(),
     const VolunteerScreen(),

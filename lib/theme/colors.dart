@@ -9,6 +9,7 @@ class AppColors {
   static const Color blue80 = Color(0xFF1A2A39);
   static const Color grey80 = Color(0xFFC1D7F0);
   static const Color darkBlue80 = Color(0xFF2E4F6E);
+
   // Light Theme Colors
   static const Color purple40 = Color(0xFF6650A4);
   static const Color purpleGrey40 = Color(0xFF625B71);
@@ -18,4 +19,3 @@ class AppColors {
   static const Color darkBlueGrey40 = Color(0xFF0D47A1);
   static const Color darkBlue40 = Color(0xFF0D47A1);
 }
-

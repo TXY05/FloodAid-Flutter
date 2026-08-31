@@ -243,6 +243,15 @@ class _MapScreenState extends State<MapScreen> {
 
               const SizedBox(height: 12),
 
+              Text(
+                "Capacity: ${shelter.capacity} pax",
+                style: const TextStyle(
+                  fontSize: 20,
+                  // fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -290,12 +299,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Shelter Map'),
-        elevation: 2,
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      ),
+      appBar: AppBar(title: const Text('Shelter Map'), elevation: 2),
       body: Stack(
         children: [
           MapLibreMap(
