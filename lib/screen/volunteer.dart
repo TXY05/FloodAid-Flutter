@@ -910,8 +910,8 @@ class _CreateEditActivityScreenState
   final formKey = GlobalKey<FormState>();
 
   late TextEditingController titleController;
-  late TextEditingController dateController;
-  late TextEditingController timeController;
+  late TextEditingController fromDateController;
+  late TextEditingController toDateController;
   late TextEditingController slotsController;
   late TextEditingController descriptionController;
 
@@ -922,7 +922,11 @@ class _CreateEditActivityScreenState
   String? selectedStateName;
   String? selectedDistrict;
 
-  DateTime? selectedDate;
+  DateTime? selectedFromDate;
+  DateTime? selectedToDate;
+
+  TimeOfDay? selectedFromTime;
+  TimeOfDay? selectedToTime;
 
   bool loading = false;
   bool loadingStates = true;
@@ -938,10 +942,6 @@ class _CreateEditActivityScreenState
       text: activity?['title']?.toString() ?? '',
     );
 
-    timeController = TextEditingController(
-      text: activity?['time']?.toString() ?? '',
-    );
-
     slotsController = TextEditingController(
       text: activity?['availableSlots']?.toString() ?? '',
     );
@@ -950,19 +950,93 @@ class _CreateEditActivityScreenState
       text: activity?['description']?.toString() ?? '',
     );
 
-    dynamic oldDate = activity?['date'];
+    dynamic oldFromDate =
+    activity?['date'];
 
-    if (oldDate is Timestamp) {
-      selectedDate = oldDate.toDate();
+    dynamic oldToDate =
+    activity?['endDate'];
+
+    if (oldFromDate is Timestamp) {
+      selectedFromDate =
+          oldFromDate.toDate();
     }
 
-    dateController = TextEditingController(
-      text: selectedDate == null
-          ? ''
-          : DateFormat('dd/MM/yyyy').format(
-        selectedDate!,
-      ),
-    );
+    if (oldToDate is Timestamp) {
+      selectedToDate =
+          oldToDate.toDate();
+    } else if (selectedFromDate != null) {
+      selectedToDate =
+          selectedFromDate;
+    }
+
+    fromDateController =
+        TextEditingController(
+          text: selectedFromDate == null
+              ? ''
+              : DateFormat(
+            'dd/MM/yyyy',
+          ).format(
+            selectedFromDate!,
+          ),
+        );
+
+    toDateController =
+        TextEditingController(
+          text: selectedToDate == null
+              ? ''
+              : DateFormat(
+            'dd/MM/yyyy',
+          ).format(
+            selectedToDate!,
+          ),
+        );
+
+    String oldStartTime =
+        activity?['startTime']
+            ?.toString() ??
+            '';
+
+    String oldEndTime =
+        activity?['endTime']
+            ?.toString() ??
+            '';
+
+    if (oldStartTime.isNotEmpty) {
+      selectedFromTime =
+          parseStoredTime(
+            oldStartTime,
+          );
+    }
+
+    if (oldEndTime.isNotEmpty) {
+      selectedToTime =
+          parseStoredTime(
+            oldEndTime,
+          );
+    }
+
+    if ((selectedFromTime == null ||
+        selectedToTime == null) &&
+        activity?['time'] != null) {
+      String oldTime =
+      activity!['time']
+          .toString();
+
+      List<String> parts =
+      oldTime.split(' - ');
+
+      if (parts.length == 2) {
+        selectedFromTime ??=
+            parseStoredTime(
+              parts[0],
+            );
+
+        selectedToTime ??=
+            parseStoredTime(
+              parts[1],
+            );
+      }
+    }
 
     loadInitialLocation();
   }
@@ -970,8 +1044,8 @@ class _CreateEditActivityScreenState
   @override
   void dispose() {
     titleController.dispose();
-    dateController.dispose();
-    timeController.dispose();
+    fromDateController.dispose();
+    toDateController.dispose();
     slotsController.dispose();
     descriptionController.dispose();
 
@@ -986,7 +1060,8 @@ class _CreateEditActivityScreenState
       return 'Please enter activity title.';
     }
 
-    String title = value.trim();
+    String title =
+    value.trim();
 
     if (title.length < 3) {
       return 'Activity title must contain at least 3 characters.';
@@ -1001,10 +1076,77 @@ class _CreateEditActivityScreenState
     return null;
   }
 
-  Future<void> loadInitialLocation() async {
+  TimeOfDay? parseStoredTime(
+      String value,
+      ) {
+    try {
+      DateTime parsed =
+      DateFormat(
+        'h:mm a',
+      ).parse(
+        value.trim(),
+      );
+
+      return TimeOfDay(
+        hour: parsed.hour,
+        minute: parsed.minute,
+      );
+    } catch (_) {
+      try {
+        DateTime parsed =
+        DateFormat(
+          'HH:mm',
+        ).parse(
+          value.trim(),
+        );
+
+        return TimeOfDay(
+          hour: parsed.hour,
+          minute: parsed.minute,
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  int timeToMinutes(
+      TimeOfDay time,
+      ) {
+    return time.hour * 60 +
+        time.minute;
+  }
+
+  bool sameDate(
+      DateTime first,
+      DateTime second,
+      ) {
+    return first.year ==
+        second.year &&
+        first.month ==
+            second.month &&
+        first.day ==
+            second.day;
+  }
+
+  String formatSelectedTime(
+      TimeOfDay time,
+      ) {
+    return MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(
+      time,
+      alwaysUse24HourFormat:
+      false,
+    );
+  }
+
+  Future<void>
+  loadInitialLocation() async {
     try {
       final data =
-      await FloodDataService.getStates();
+      await FloodDataService
+          .getStates();
 
       data.sort(
             (a, b) {
@@ -1020,7 +1162,9 @@ class _CreateEditActivityScreenState
                   .toLowerCase() ??
                   '';
 
-          return first.compareTo(second);
+          return first.compareTo(
+            second,
+          );
         },
       );
 
@@ -1042,14 +1186,17 @@ class _CreateEditActivityScreenState
               .trim() ??
               '';
 
-      Map<String, dynamic>? matchedState;
+      Map<String, dynamic>?
+      matchedState;
 
       if (oldStateCode.isNotEmpty) {
         for (final state in data) {
           if (state['code']
               ?.toString() ==
               oldStateCode) {
-            matchedState = state;
+            matchedState =
+                state;
+
             break;
           }
         }
@@ -1064,8 +1211,11 @@ class _CreateEditActivityScreenState
                   '';
 
           if (name.toLowerCase() ==
-              oldStateName.toLowerCase()) {
-            matchedState = state;
+              oldStateName
+                  .toLowerCase()) {
+            matchedState =
+                state;
+
             break;
           }
         }
@@ -1080,11 +1230,13 @@ class _CreateEditActivityScreenState
 
         if (matchedState != null) {
           selectedStateCode =
-              matchedState!['code']
+              matchedState![
+              'code']
                   ?.toString();
 
           selectedStateName =
-              matchedState['name']
+              matchedState[
+              'name']
                   ?.toString();
         }
 
@@ -1094,6 +1246,7 @@ class _CreateEditActivityScreenState
       if (selectedStateCode != null) {
         await loadDistricts(
           selectedStateCode!,
+
           initialDistrict:
           oldDistrict,
         );
@@ -1124,13 +1277,16 @@ class _CreateEditActivityScreenState
       }) async {
     setState(() {
       loadingDistricts = true;
+
       districts = [];
+
       selectedDistrict = null;
     });
 
     try {
       final data =
-      await FloodDataService.getDistricts(
+      await FloodDataService
+          .getDistricts(
         stateCode,
       );
 
@@ -1148,15 +1304,20 @@ class _CreateEditActivityScreenState
                   .toLowerCase() ??
                   '';
 
-          return first.compareTo(second);
+          return first.compareTo(
+            second,
+          );
         },
       );
 
       String? districtToUse;
 
       if (initialDistrict != null &&
-          initialDistrict.trim().isNotEmpty) {
-        for (final district in data) {
+          initialDistrict
+              .trim()
+              .isNotEmpty) {
+        for (final district
+        in data) {
           String name =
               district['name']
                   ?.toString() ??
@@ -1166,7 +1327,9 @@ class _CreateEditActivityScreenState
               initialDistrict
                   .trim()
                   .toLowerCase()) {
-            districtToUse = name;
+            districtToUse =
+                name;
+
             break;
           }
         }
@@ -1178,8 +1341,10 @@ class _CreateEditActivityScreenState
 
       setState(() {
         districts = data;
+
         selectedDistrict =
             districtToUse;
+
         loadingDistricts = false;
       });
     } catch (e) {
@@ -1202,36 +1367,273 @@ class _CreateEditActivityScreenState
     }
   }
 
-  Future<void> selectDate() async {
-    DateTime now = DateTime.now();
+  Future<void>
+  selectFromDate() async {
+    DateTime now =
+    DateTime.now();
+
+    DateTime today =
+    DateTime(
+      now.year,
+      now.month,
+      now.day,
+    );
+
+    DateTime tomorrow =
+    today.add(
+      const Duration(
+        days: 1,
+      ),
+    );
+
+    DateTime initial =
+        selectedFromDate ??
+            tomorrow;
+
+    if (initial.isBefore(
+      tomorrow,
+    )) {
+      initial = tomorrow;
+    }
 
     DateTime? date =
     await showDatePicker(
       context: context,
 
       initialDate:
-      selectedDate ?? now,
+      initial,
 
-      firstDate: DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ),
+      firstDate:
+      tomorrow,
 
       lastDate:
-      DateTime(now.year + 3),
+      DateTime(
+        now.year + 3,
+        12,
+        31,
+      ),
     );
 
-    if (date != null) {
-      setState(() {
-        selectedDate = date;
-
-        dateController.text =
-            DateFormat(
-              'dd/MM/yyyy',
-            ).format(date);
-      });
+    if (date == null) {
+      return;
     }
+
+    setState(() {
+      selectedFromDate =
+          date;
+
+      fromDateController.text =
+          DateFormat(
+            'dd/MM/yyyy',
+          ).format(
+            date,
+          );
+
+      if (selectedToDate != null &&
+          selectedToDate!
+              .isBefore(date)) {
+        selectedToDate =
+        null;
+
+        toDateController.clear();
+      }
+
+      if (selectedToDate != null &&
+          selectedFromTime != null &&
+          selectedToTime != null &&
+          sameDate(
+            date,
+            selectedToDate!,
+          ) &&
+          timeToMinutes(
+            selectedToTime!,
+          ) <=
+              timeToMinutes(
+                selectedFromTime!,
+              )) {
+        selectedToTime =
+        null;
+      }
+    });
+  }
+
+  Future<void>
+  selectToDate() async {
+    if (selectedFromDate == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select From Date first.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    DateTime now =
+    DateTime.now();
+
+    DateTime initial =
+        selectedToDate ??
+            selectedFromDate!;
+
+    if (initial.isBefore(
+      selectedFromDate!,
+    )) {
+      initial =
+      selectedFromDate!;
+    }
+
+    DateTime? date =
+    await showDatePicker(
+      context: context,
+
+      initialDate:
+      initial,
+
+      firstDate:
+      selectedFromDate!,
+
+      lastDate:
+      DateTime(
+        now.year + 3,
+        12,
+        31,
+      ),
+    );
+
+    if (date == null) {
+      return;
+    }
+
+    setState(() {
+      selectedToDate =
+          date;
+
+      toDateController.text =
+          DateFormat(
+            'dd/MM/yyyy',
+          ).format(
+            date,
+          );
+
+      if (selectedFromDate != null &&
+          selectedFromTime != null &&
+          selectedToTime != null &&
+          sameDate(
+            selectedFromDate!,
+            date,
+          ) &&
+          timeToMinutes(
+            selectedToTime!,
+          ) <=
+              timeToMinutes(
+                selectedFromTime!,
+              )) {
+        selectedToTime =
+        null;
+      }
+    });
+  }
+
+  Future<void>
+  selectFromTime() async {
+    TimeOfDay? time =
+    await showTimePicker(
+      context: context,
+
+      initialTime:
+      selectedFromTime ??
+          TimeOfDay.now(),
+    );
+
+    if (time == null) {
+      return;
+    }
+
+    setState(() {
+      selectedFromTime =
+          time;
+
+      if (selectedFromDate != null &&
+          selectedToDate != null &&
+          selectedToTime != null &&
+          sameDate(
+            selectedFromDate!,
+            selectedToDate!,
+          ) &&
+          timeToMinutes(
+            selectedToTime!,
+          ) <=
+              timeToMinutes(
+                time,
+              )) {
+        selectedToTime =
+        null;
+      }
+    });
+  }
+
+  Future<void>
+  selectToTime() async {
+    if (selectedFromTime == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select From Time first.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    TimeOfDay? time =
+    await showTimePicker(
+      context: context,
+
+      initialTime:
+      selectedToTime ??
+          selectedFromTime!,
+    );
+
+    if (time == null) {
+      return;
+    }
+
+    if (selectedFromDate != null &&
+        selectedToDate != null &&
+        sameDate(
+          selectedFromDate!,
+          selectedToDate!,
+        ) &&
+        timeToMinutes(time) <=
+            timeToMinutes(
+              selectedFromTime!,
+            )) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'To Time must be after From Time when both dates are the same.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    setState(() {
+      selectedToTime =
+          time;
+    });
   }
 
   Future<void> saveActivity() async {
@@ -1269,12 +1671,88 @@ class _CreateEditActivityScreenState
       return;
     }
 
-    if (selectedDate == null) {
+    if (selectedFromDate == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(
         const SnackBar(
           content: Text(
-            'Please select activity date.',
+            'Please select From Date.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    if (selectedToDate == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select To Date.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    if (selectedToDate!.isBefore(
+      selectedFromDate!,
+    )) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'To Date cannot be before From Date.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    if (selectedFromTime == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select From Time.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    if (selectedToTime == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select To Time.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    if (sameDate(
+      selectedFromDate!,
+      selectedToDate!,
+    ) &&
+        timeToMinutes(
+          selectedToTime!,
+        ) <=
+            timeToMinutes(
+              selectedFromTime!,
+            )) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'To Time must be after From Time when both dates are the same.',
           ),
         ),
       );
@@ -1287,7 +1765,8 @@ class _CreateEditActivityScreenState
       slotsController.text.trim(),
     );
 
-    if (slots == null || slots <= 0) {
+    if (slots == null ||
+        slots <= 0) {
       ScaffoldMessenger.of(context)
           .showSnackBar(
         const SnackBar(
@@ -1300,13 +1779,27 @@ class _CreateEditActivityScreenState
       return;
     }
 
+    String startTime =
+    formatSelectedTime(
+      selectedFromTime!,
+    );
+
+    String endTime =
+    formatSelectedTime(
+      selectedToTime!,
+    );
+
+    String timeRange =
+        '$startTime - $endTime';
+
     setState(() {
       loading = true;
     });
 
     try {
       if (widget.isEditing) {
-        await AuthService.updateActivity(
+        await AuthService
+            .updateActivity(
           activityId:
           widget.activityId!,
 
@@ -1323,10 +1816,19 @@ class _CreateEditActivityScreenState
           selectedDistrict!,
 
           date:
-          selectedDate!,
+          selectedFromDate!,
+
+          endDate:
+          selectedToDate!,
 
           time:
-          timeController.text.trim(),
+          timeRange,
+
+          startTime:
+          startTime,
+
+          endTime:
+          endTime,
 
           description:
           descriptionController.text.trim(),
@@ -1335,7 +1837,8 @@ class _CreateEditActivityScreenState
           slots,
         );
       } else {
-        await AuthService.createActivity(
+        await AuthService
+            .createActivity(
           title:
           titleController.text.trim(),
 
@@ -1349,10 +1852,19 @@ class _CreateEditActivityScreenState
           selectedDistrict!,
 
           date:
-          selectedDate!,
+          selectedFromDate!,
+
+          endDate:
+          selectedToDate!,
 
           time:
-          timeController.text.trim(),
+          timeRange,
+
+          startTime:
+          startTime,
+
+          endTime:
+          endTime,
 
           description:
           descriptionController.text.trim(),
@@ -1416,7 +1928,9 @@ class _CreateEditActivityScreenState
 
         child: ListView(
           padding:
-          const EdgeInsets.all(20),
+          const EdgeInsets.all(
+            20,
+          ),
 
           children: [
             TextFormField(
@@ -1534,8 +2048,7 @@ class _CreateEditActivityScreenState
                   loadingStates
                   ? null
                   : (value) async {
-                if (value ==
-                    null) {
+                if (value == null) {
                   return;
                 }
 
@@ -1545,8 +2058,7 @@ class _CreateEditActivityScreenState
 
                 for (final state
                 in states) {
-                  if (state[
-                  'code']
+                  if (state['code']
                       ?.toString() ==
                       value) {
                     selected =
@@ -1556,8 +2068,7 @@ class _CreateEditActivityScreenState
                   }
                 }
 
-                if (selected ==
-                    null) {
+                if (selected == null) {
                   return;
                 }
 
@@ -1694,19 +2205,22 @@ class _CreateEditActivityScreenState
 
             TextFormField(
               controller:
-              dateController,
+              fromDateController,
 
               readOnly: true,
 
               onTap:
-              selectDate,
+              selectFromDate,
 
               decoration:
               const InputDecoration(
                 labelText:
-                'Date',
+                'From Date',
 
-                suffixIcon:
+                hintText:
+                'Select start date',
+
+                prefixIcon:
                 Icon(
                   Icons.calendar_month,
                 ),
@@ -1718,7 +2232,7 @@ class _CreateEditActivityScreenState
               validator: (value) {
                 if (value == null ||
                     value.isEmpty) {
-                  return 'Please select date.';
+                  return 'Please select From Date.';
                 }
 
                 return null;
@@ -1731,22 +2245,112 @@ class _CreateEditActivityScreenState
 
             TextFormField(
               controller:
-              timeController,
+              toDateController,
+
+              readOnly: true,
+
+              onTap:
+              selectToDate,
 
               decoration:
               const InputDecoration(
                 labelText:
-                'Time',
+                'To Date',
 
                 hintText:
-                'Example: 10:00 AM - 6:00 PM',
+                'Select end date',
+
+                prefixIcon:
+                Icon(
+                  Icons.event_available,
+                ),
 
                 border:
                 OutlineInputBorder(),
               ),
 
-              validator:
-              requiredValidator,
+              validator: (value) {
+                if (value == null ||
+                    value.isEmpty) {
+                  return 'Please select To Date.';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(
+              height: 15,
+            ),
+
+            InkWell(
+              onTap:
+              loading
+                  ? null
+                  : selectFromTime,
+
+              child:
+              InputDecorator(
+                decoration:
+                const InputDecoration(
+                  labelText:
+                  'From Time',
+
+                  prefixIcon:
+                  Icon(
+                    Icons.access_time,
+                  ),
+
+                  border:
+                  OutlineInputBorder(),
+                ),
+
+                child: Text(
+                  selectedFromTime ==
+                      null
+                      ? 'Select start time'
+                      : formatSelectedTime(
+                    selectedFromTime!,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(
+              height: 15,
+            ),
+
+            InkWell(
+              onTap:
+              loading
+                  ? null
+                  : selectToTime,
+
+              child:
+              InputDecorator(
+                decoration:
+                const InputDecoration(
+                  labelText:
+                  'To Time',
+
+                  prefixIcon:
+                  Icon(
+                    Icons.access_time_filled,
+                  ),
+
+                  border:
+                  OutlineInputBorder(),
+                ),
+
+                child: Text(
+                  selectedToTime ==
+                      null
+                      ? 'Select end time'
+                      : formatSelectedTime(
+                    selectedToTime!,
+                  ),
+                ),
+              ),
             ),
 
             const SizedBox(
@@ -1852,8 +2456,8 @@ class _CreateEditActivityScreenState
 
                 label: loading
                     ? const SizedBox(
-                  height: 22,
                   width: 22,
+                  height: 22,
 
                   child:
                   CircularProgressIndicator(

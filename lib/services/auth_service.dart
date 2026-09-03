@@ -565,11 +565,15 @@ class AuthService {
     required String stateCode,
     required String district,
     required DateTime date,
+    required DateTime endDate,
     required String time,
+    required String startTime,
+    required String endTime,
     required String description,
     required int availableSlots,
   }) async {
-    String uid = getCurrentUserId();
+    String uid =
+    getCurrentUserId();
 
     bool registered =
     await isRegisteredVolunteer();
@@ -586,6 +590,16 @@ class AuthService {
       );
     }
 
+    if (!RegExp(
+      r'^[A-Za-z ]+$',
+    ).hasMatch(
+      title.trim(),
+    )) {
+      throw Exception(
+        'Activity title can only contain English letters.',
+      );
+    }
+
     if (location.trim().isEmpty) {
       throw Exception(
         'Activity state is required.',
@@ -598,21 +612,21 @@ class AuthService {
       );
     }
 
-    if (time.trim().isEmpty) {
+    if (endDate.isBefore(date)) {
       throw Exception(
-        'Activity time is required.',
-      );
-    }
-
-    if (description.trim().isEmpty) {
-      throw Exception(
-        'Activity description is required.',
+        'To Date cannot be before From Date.',
       );
     }
 
     if (availableSlots <= 0) {
       throw Exception(
         'Available slots must be greater than 0.',
+      );
+    }
+
+    if (description.trim().isEmpty) {
+      throw Exception(
+        'Activity description is required.',
       );
     }
 
@@ -638,8 +652,19 @@ class AuthService {
         date,
       ),
 
+      'endDate':
+      Timestamp.fromDate(
+        endDate,
+      ),
+
       'time':
       time.trim(),
+
+      'startTime':
+      startTime.trim(),
+
+      'endTime':
+      endTime.trim(),
 
       'description':
       description.trim(),
@@ -676,7 +701,10 @@ class AuthService {
     required String stateCode,
     required String district,
     required DateTime date,
+    required DateTime endDate,
     required String time,
+    required String startTime,
+    required String endTime,
     required String description,
     required int availableSlots,
   }) async {
@@ -686,6 +714,16 @@ class AuthService {
     if (title.trim().isEmpty) {
       throw Exception(
         'Activity title is required.',
+      );
+    }
+
+    if (!RegExp(
+      r'^[A-Za-z ]+$',
+    ).hasMatch(
+      title.trim(),
+    )) {
+      throw Exception(
+        'Activity title can only contain English letters.',
       );
     }
 
@@ -701,9 +739,9 @@ class AuthService {
       );
     }
 
-    if (time.trim().isEmpty) {
+    if (endDate.isBefore(date)) {
       throw Exception(
-        'Activity time is required.',
+        'To Date cannot be before From Date.',
       );
     }
 
@@ -726,7 +764,9 @@ class AuthService {
         .collection(
       'volunteer_activities',
     )
-        .doc(activityId);
+        .doc(
+      activityId,
+    );
 
     DocumentSnapshot<
         Map<String, dynamic>>
@@ -742,7 +782,8 @@ class AuthService {
     Map<String, dynamic> activity =
     snapshot.data()!;
 
-    if (activity['creatorId'] != uid) {
+    if (activity['creatorId'] !=
+        uid) {
       throw Exception(
         'You can only edit activities created by you.',
       );
@@ -766,8 +807,19 @@ class AuthService {
         date,
       ),
 
+      'endDate':
+      Timestamp.fromDate(
+        endDate,
+      ),
+
       'time':
       time.trim(),
+
+      'startTime':
+      startTime.trim(),
+
+      'endTime':
+      endTime.trim(),
 
       'description':
       description.trim(),
