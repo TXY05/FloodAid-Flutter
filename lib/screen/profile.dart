@@ -2,11 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+
 import '../services/auth_service.dart';
 import '../services/data_services.dart';
 
+
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
 
   @override
   Widget build(BuildContext context) {
@@ -17,9 +20,11 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
 
+
       body: StreamBuilder<
           DocumentSnapshot<Map<String, dynamic>>>(
         stream: AuthService.getUserProfile(),
+
 
         builder: (context, snapshot) {
           if (snapshot.connectionState ==
@@ -29,6 +34,7 @@ class ProfileScreen extends StatelessWidget {
             );
           }
 
+
           if (snapshot.hasError) {
             return Center(
               child: Text(
@@ -36,6 +42,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             );
           }
+
 
           if (!snapshot.hasData ||
               !snapshot.data!.exists) {
@@ -46,19 +53,24 @@ class ProfileScreen extends StatelessWidget {
             );
           }
 
+
           final data =
           snapshot.data!.data()!;
+
 
           return ListView(
             padding:
             const EdgeInsets.all(20),
 
+
             children: [
               const CircleAvatar(
                 radius: 65,
 
+
                 backgroundColor:
                 Color(0xFF6A50B5),
+
 
                 child: Icon(
                   Icons.person,
@@ -67,9 +79,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+
               const SizedBox(
                 height: 25,
               ),
+
 
               info(
                 'Username',
@@ -78,12 +92,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+
               info(
                 'Email',
                 display(
                   data['email'],
                 ),
               ),
+
 
               info(
                 'MyKad / Passport',
@@ -92,12 +108,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+
               info(
                 'Phone',
                 display(
                   data['phone'],
                 ),
               ),
+
 
               info(
                 'Preferred State',
@@ -106,12 +124,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+
               info(
                 'Preferred District',
                 display(
                   data['preferredDistrict'],
                 ),
               ),
+
 
               info(
                 'Emergency Contact',
@@ -121,9 +141,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+
               const SizedBox(
                 height: 20,
               ),
+
 
               ElevatedButton(
                 onPressed: () {
@@ -138,8 +160,10 @@ class ProfileScreen extends StatelessWidget {
                   );
                 },
 
+
                 child: const Text(
                   'Update Profile',
+
 
                   style: TextStyle(
                     fontSize: 20,
@@ -147,23 +171,29 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+
               const SizedBox(
                 height: 16,
               ),
+
 
               ElevatedButton(
                 onPressed: () async {
                   await AuthService.logout();
 
+
                   if (!context.mounted) {
                     return;
                   }
 
+
                   Navigator.pop(context);
                 },
 
+
                 child: const Text(
                   'Logout',
+
 
                   style: TextStyle(
                     fontSize: 20,
@@ -177,6 +207,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+
   static String display(
       dynamic value,
       ) {
@@ -188,8 +219,10 @@ class ProfileScreen extends StatelessWidget {
       return 'Not provided';
     }
 
+
     return value.toString();
   }
+
 
   static String emergencyDisplay(
       dynamic name,
@@ -198,24 +231,30 @@ class ProfileScreen extends StatelessWidget {
     String emergencyName =
         name?.toString().trim() ?? '';
 
+
     String emergencyPhone =
         phone?.toString().trim() ?? '';
+
 
     if (emergencyName.isEmpty &&
         emergencyPhone.isEmpty) {
       return 'Not provided';
     }
 
+
     if (emergencyName.isEmpty) {
       return emergencyPhone;
     }
+
 
     if (emergencyPhone.isEmpty) {
       return emergencyName;
     }
 
+
     return '$emergencyName $emergencyPhone';
   }
+
 
   static Widget info(
       String title,
@@ -227,15 +266,18 @@ class ProfileScreen extends StatelessWidget {
         bottom: 12,
       ),
 
+
       child: ListTile(
         title: Text(
           title,
+
 
           style: const TextStyle(
             fontWeight:
             FontWeight.bold,
           ),
         ),
+
 
         subtitle: Text(
           value,
@@ -245,14 +287,17 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
+
 class EditProfileScreen
     extends StatefulWidget {
   final Map<String, dynamic> data;
+
 
   const EditProfileScreen({
     super.key,
     required this.data,
   });
+
 
   @override
   State<EditProfileScreen>
@@ -260,38 +305,51 @@ class EditProfileScreen
       _EditProfileScreenState();
 }
 
+
 class _EditProfileScreenState
     extends State<EditProfileScreen> {
   final GlobalKey<FormState> formKey =
   GlobalKey<FormState>();
 
+
   late TextEditingController
   usernameController;
+
 
   late TextEditingController
   phoneController;
 
+
   List<Map<String, dynamic>> states =
   [];
+
 
   List<Map<String, dynamic>> districts =
   [];
 
+
   String? selectedStateCode;
+
 
   String? selectedStateName;
 
+
   String? selectedDistrict;
+
 
   bool loading = false;
 
+
   bool loadingStates = true;
 
+
   bool loadingDistricts = false;
+
 
   @override
   void initState() {
     super.initState();
+
 
     usernameController =
         TextEditingController(
@@ -301,6 +359,7 @@ class _EditProfileScreenState
               '',
         );
 
+
     phoneController =
         TextEditingController(
           text:
@@ -309,16 +368,20 @@ class _EditProfileScreenState
               '',
         );
 
+
     loadInitialLocation();
   }
+
 
   @override
   void dispose() {
     usernameController.dispose();
     phoneController.dispose();
 
+
     super.dispose();
   }
+
 
   Future<void>
   loadInitialLocation() async {
@@ -326,6 +389,7 @@ class _EditProfileScreenState
       final data =
       await FloodDataService
           .getStates();
+
 
       data.sort(
             (a, b) {
@@ -335,17 +399,20 @@ class _EditProfileScreenState
                   .toLowerCase() ??
                   '';
 
+
           String second =
               b['name']
                   ?.toString()
                   .toLowerCase() ??
                   '';
 
+
           return first.compareTo(
             second,
           );
         },
       );
+
 
       String savedStateCode =
           widget.data[
@@ -354,12 +421,14 @@ class _EditProfileScreenState
               .trim() ??
               '';
 
+
       String savedStateName =
           widget.data[
           'preferredLocation']
               ?.toString()
               .trim() ??
               '';
+
 
       String savedDistrict =
           widget.data[
@@ -368,8 +437,10 @@ class _EditProfileScreenState
               .trim() ??
               '';
 
+
       Map<String, dynamic>?
       matchedState;
+
 
       if (savedStateCode.isNotEmpty) {
         for (final state in data) {
@@ -378,10 +449,12 @@ class _EditProfileScreenState
               savedStateCode) {
             matchedState = state;
 
+
             break;
           }
         }
       }
+
 
       if (matchedState == null &&
           savedStateName.isNotEmpty) {
@@ -391,23 +464,28 @@ class _EditProfileScreenState
                   ?.toString() ??
                   '';
 
+
           if (stateName
               .toLowerCase() ==
               savedStateName
                   .toLowerCase()) {
             matchedState = state;
 
+
             break;
           }
         }
       }
 
+
       if (!mounted) {
         return;
       }
 
+
       setState(() {
         states = data;
+
 
         if (matchedState != null) {
           selectedStateCode =
@@ -415,18 +493,22 @@ class _EditProfileScreenState
               'code']
                   ?.toString();
 
+
           selectedStateName =
               matchedState[
               'name']
                   ?.toString();
         }
 
+
         loadingStates = false;
       });
+
 
       if (selectedStateCode != null) {
         await loadDistricts(
           selectedStateCode!,
+
 
           initialDistrict:
           savedDistrict,
@@ -437,9 +519,11 @@ class _EditProfileScreenState
         return;
       }
 
+
       setState(() {
         loadingStates = false;
       });
+
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
@@ -452,6 +536,7 @@ class _EditProfileScreenState
     }
   }
 
+
   Future<void> loadDistricts(
       String stateCode, {
         String? initialDistrict,
@@ -459,10 +544,13 @@ class _EditProfileScreenState
     setState(() {
       loadingDistricts = true;
 
+
       districts = [];
+
 
       selectedDistrict = null;
     });
+
 
     try {
       final data =
@@ -470,6 +558,7 @@ class _EditProfileScreenState
           .getDistricts(
         stateCode,
       );
+
 
       data.sort(
             (a, b) {
@@ -479,11 +568,13 @@ class _EditProfileScreenState
                   .toLowerCase() ??
                   '';
 
+
           String second =
               b['name']
                   ?.toString()
                   .toLowerCase() ??
                   '';
+
 
           return first.compareTo(
             second,
@@ -491,7 +582,9 @@ class _EditProfileScreenState
         },
       );
 
+
       String? districtToUse;
+
 
       if (initialDistrict != null &&
           initialDistrict
@@ -504,6 +597,7 @@ class _EditProfileScreenState
                   ?.toString() ??
                   '';
 
+
           if (districtName
               .toLowerCase() ==
               initialDistrict
@@ -512,20 +606,25 @@ class _EditProfileScreenState
             districtToUse =
                 districtName;
 
+
             break;
           }
         }
       }
 
+
       if (!mounted) {
         return;
       }
 
+
       setState(() {
         districts = data;
 
+
         selectedDistrict =
             districtToUse;
+
 
         loadingDistricts = false;
       });
@@ -534,9 +633,11 @@ class _EditProfileScreenState
         return;
       }
 
+
       setState(() {
         loadingDistricts = false;
       });
+
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
@@ -549,6 +650,7 @@ class _EditProfileScreenState
     }
   }
 
+
   String? validateUsername(
       String? value,
       ) {
@@ -557,16 +659,20 @@ class _EditProfileScreenState
       return 'Please enter username.';
     }
 
+
     String username =
     value.trim();
+
 
     if (username.length < 3) {
       return 'Username must contain at least 3 characters.';
     }
 
+
     if (username.length > 20) {
       return 'Username cannot exceed 20 characters.';
     }
+
 
     if (!RegExp(
       r'^[A-Za-z ]+$',
@@ -574,8 +680,10 @@ class _EditProfileScreenState
       return 'Username can only contain English letters.';
     }
 
+
     return null;
   }
+
 
   String? validatePhone(
       String? value,
@@ -585,11 +693,13 @@ class _EditProfileScreenState
       return 'Please enter phone number.';
     }
 
+
     String phone =
     value.replaceAll(
       RegExp(r'[\s-]'),
       '',
     );
+
 
     if (!RegExp(
       r'^01\d{8,9}$',
@@ -597,16 +707,20 @@ class _EditProfileScreenState
       return 'Please enter a valid Malaysian phone number.';
     }
 
+
     return null;
   }
 
+
   Future<void> saveProfile() async {
     FocusScope.of(context).unfocus();
+
 
     if (!formKey.currentState!
         .validate()) {
       return;
     }
+
 
     if (selectedStateCode == null ||
         selectedStateName == null) {
@@ -619,8 +733,10 @@ class _EditProfileScreenState
         ),
       );
 
+
       return;
     }
+
 
     if (selectedDistrict == null) {
       ScaffoldMessenger.of(context)
@@ -632,15 +748,19 @@ class _EditProfileScreenState
         ),
       );
 
+
       return;
     }
+
 
     setState(() {
       loading = true;
     });
 
+
     String cleanUsername =
     usernameController.text.trim();
+
 
     String cleanPhone =
     phoneController.text
@@ -649,28 +769,35 @@ class _EditProfileScreenState
       '',
     );
 
+
     try {
       await AuthService.updateProfile(
         username:
         cleanUsername,
 
+
         phone:
         cleanPhone,
+
 
         preferredLocation:
         selectedStateName!,
 
+
         preferredStateCode:
         selectedStateCode!,
 
+
         preferredDistrict:
         selectedDistrict!,
+
 
         emergencyName:
         widget.data[
         'emergencyName']
             ?.toString() ??
             '',
+
 
         emergencyPhone:
         widget.data[
@@ -679,9 +806,11 @@ class _EditProfileScreenState
             '',
       );
 
+
       if (!mounted) {
         return;
       }
+
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
@@ -692,15 +821,18 @@ class _EditProfileScreenState
         ),
       );
 
+
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) {
         return;
       }
 
+
       setState(() {
         loading = false;
       });
+
 
       ScaffoldMessenger.of(context)
           .showSnackBar(
@@ -713,6 +845,7 @@ class _EditProfileScreenState
     }
   }
 
+
   @override
   Widget build(
       BuildContext context,
@@ -724,8 +857,10 @@ class _EditProfileScreenState
         ),
       ),
 
+
       body: Form(
         key: formKey,
+
 
         child: ListView(
           padding:
@@ -733,16 +868,20 @@ class _EditProfileScreenState
             20,
           ),
 
+
           children: [
             TextFormField(
               controller:
               usernameController,
 
+
               keyboardType:
               TextInputType.name,
 
+
               textInputAction:
               TextInputAction.next,
+
 
               inputFormatters: [
                 FilteringTextInputFormatter
@@ -753,30 +892,37 @@ class _EditProfileScreenState
                 ),
               ],
 
+
               decoration:
               const InputDecoration(
                 labelText:
                 'Username',
 
+
                 hintText:
                 'English letters only',
+
 
                 prefixIcon:
                 Icon(
                   Icons.person_outline,
                 ),
 
+
                 border:
                 OutlineInputBorder(),
               ),
+
 
               validator:
               validateUsername,
             ),
 
+
             const SizedBox(
               height: 18,
             ),
+
 
             TextFormField(
               initialValue:
@@ -784,72 +930,90 @@ class _EditProfileScreenState
                   ?.toString() ??
                   '',
 
+
               readOnly: true,
+
 
               enableInteractiveSelection:
               false,
+
 
               decoration:
               const InputDecoration(
                 labelText:
                 'Email',
 
+
                 prefixIcon:
                 Icon(
                   Icons.email_outlined,
                 ),
 
+
                 helperText:
                 'Email cannot be changed here.',
+
 
                 border:
                 OutlineInputBorder(),
               ),
             ),
 
+
             const SizedBox(
               height: 18,
             ),
+
 
             TextFormField(
               controller:
               phoneController,
 
+
               keyboardType:
               TextInputType.phone,
 
+
               textInputAction:
               TextInputAction.next,
+
 
               inputFormatters: [
                 FilteringTextInputFormatter
                     .digitsOnly,
               ],
 
+
               decoration:
               const InputDecoration(
                 labelText:
                 'Phone Number',
 
+
                 hintText:
                 'Example: 0123456789',
+
 
                 prefixIcon:
                 Icon(
                   Icons.phone_outlined,
                 ),
 
+
                 border:
                 OutlineInputBorder(),
               ),
+
 
               validator:
               validatePhone,
             ),
 
+
             const SizedBox(
               height: 18,
             ),
+
 
             DropdownButtonFormField<
                 String>(
@@ -857,20 +1021,25 @@ class _EditProfileScreenState
                 selectedStateCode,
               ),
 
+
               initialValue:
               selectedStateCode,
 
+
               isExpanded: true,
+
 
               decoration:
               InputDecoration(
                 labelText:
                 'Preferred State',
 
+
                 prefixIcon:
                 const Icon(
                   Icons.location_on_outlined,
                 ),
+
 
                 suffixIcon:
                 loadingStates
@@ -880,10 +1049,12 @@ class _EditProfileScreenState
                     12,
                   ),
 
+
                   child:
                   SizedBox(
                     width: 18,
                     height: 18,
+
 
                     child:
                     CircularProgressIndicator(
@@ -894,9 +1065,11 @@ class _EditProfileScreenState
                 )
                     : null,
 
+
                 border:
                 const OutlineInputBorder(),
               ),
+
 
               items: states.map(
                     (state) {
@@ -905,14 +1078,17 @@ class _EditProfileScreenState
                           ?.toString() ??
                           '';
 
+
                   String name =
                       state['name']
                           ?.toString() ??
                           code;
 
+
                   return DropdownMenuItem<
                       String>(
                     value: code,
+
 
                     child: Text(
                       name,
@@ -920,6 +1096,7 @@ class _EditProfileScreenState
                   );
                 },
               ).toList(),
+
 
               onChanged:
               loading ||
@@ -931,9 +1108,11 @@ class _EditProfileScreenState
                   return;
                 }
 
+
                 Map<String,
                     dynamic>?
                 selected;
+
 
                 for (final state
                 in states) {
@@ -944,35 +1123,43 @@ class _EditProfileScreenState
                     selected =
                         state;
 
+
                     break;
                   }
                 }
+
 
                 if (selected ==
                     null) {
                   return;
                 }
 
+
                 setState(() {
                   selectedStateCode =
                       value;
+
 
                   selectedStateName =
                       selected![
                       'name']
                           ?.toString();
 
+
                   selectedDistrict =
                   null;
+
 
                   districts =
                   [];
                 });
 
+
                 await loadDistricts(
                   value,
                 );
               },
+
 
               validator: (value) {
                 if (value == null ||
@@ -980,13 +1167,16 @@ class _EditProfileScreenState
                   return 'Please select preferred state.';
                 }
 
+
                 return null;
               },
             ),
 
+
             const SizedBox(
               height: 18,
             ),
+
 
             DropdownButtonFormField<
                 String>(
@@ -994,20 +1184,25 @@ class _EditProfileScreenState
                 '${selectedStateCode ?? ''}-${selectedDistrict ?? ''}',
               ),
 
+
               initialValue:
               selectedDistrict,
 
+
               isExpanded: true,
+
 
               decoration:
               InputDecoration(
                 labelText:
                 'Preferred District',
 
+
                 prefixIcon:
                 const Icon(
                   Icons.location_city,
                 ),
+
 
                 suffixIcon:
                 loadingDistricts
@@ -1017,10 +1212,12 @@ class _EditProfileScreenState
                     12,
                   ),
 
+
                   child:
                   SizedBox(
                     width: 18,
                     height: 18,
+
 
                     child:
                     CircularProgressIndicator(
@@ -1031,9 +1228,11 @@ class _EditProfileScreenState
                 )
                     : null,
 
+
                 border:
                 const OutlineInputBorder(),
               ),
+
 
               items: districts.map(
                     (district) {
@@ -1042,9 +1241,11 @@ class _EditProfileScreenState
                           ?.toString() ??
                           '';
 
+
                   return DropdownMenuItem<
                       String>(
                     value: name,
+
 
                     child: Text(
                       name,
@@ -1052,6 +1253,7 @@ class _EditProfileScreenState
                   );
                 },
               ).toList(),
+
 
               onChanged:
               loading ||
@@ -1066,20 +1268,24 @@ class _EditProfileScreenState
                 });
               },
 
+
               validator: (value) {
                 if (selectedStateCode ==
                     null) {
                   return 'Please select state first.';
                 }
 
+
                 if (value == null ||
                     value.isEmpty) {
                   return 'Please select preferred district.';
                 }
 
+
                 return null;
               },
             ),
+
 
             if (selectedStateCode != null &&
                 !loadingDistricts &&
@@ -1090,8 +1296,10 @@ class _EditProfileScreenState
                   top: 8,
                 ),
 
+
                 child: Text(
                   'No district data is available for this state.',
+
 
                   style: TextStyle(
                     color: Colors.red,
@@ -1099,12 +1307,15 @@ class _EditProfileScreenState
                 ),
               ),
 
+
             const SizedBox(
               height: 30,
             ),
 
+
             SizedBox(
               height: 50,
+
 
               child:
               ElevatedButton.icon(
@@ -1115,6 +1326,7 @@ class _EditProfileScreenState
                     ? null
                     : saveProfile,
 
+
                 icon: loading
                     ? const SizedBox
                     .shrink()
@@ -1122,10 +1334,12 @@ class _EditProfileScreenState
                   Icons.save,
                 ),
 
+
                 label: loading
                     ? const SizedBox(
                   width: 22,
                   height: 22,
+
 
                   child:
                   CircularProgressIndicator(
@@ -1135,6 +1349,7 @@ class _EditProfileScreenState
                 )
                     : const Text(
                   'Save Changes',
+
 
                   style:
                   TextStyle(
@@ -1149,3 +1364,4 @@ class _EditProfileScreenState
     );
   }
 }
+
