@@ -8,7 +8,6 @@ class SosHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-
     if (user == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('SOS History')),
@@ -17,7 +16,6 @@ class SosHistoryScreen extends StatelessWidget {
         ),
       );
     }
-
     return Scaffold(
       appBar: AppBar(title: const Text('SOS History')),
       body: StreamBuilder<QuerySnapshot>(
@@ -35,13 +33,10 @@ class SosHistoryScreen extends StatelessWidget {
               ),
             );
           }
-
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-
           final requests = snapshot.data?.docs ?? [];
-
           if (requests.isEmpty) {
             return const Center(
               child: Column(
@@ -62,21 +57,17 @@ class SosHistoryScreen extends StatelessWidget {
               ),
             );
           }
-
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: requests.length,
             itemBuilder: (context, index) {
               final data = requests[index].data() as Map<String, dynamic>;
-
               final status = data['status'] ?? 'pending';
               final helpType = data['helpType'] ?? 'Unknown';
               final floodSituation = data['floodSituation'] ?? 'Unknown';
               final address = data['address'] ?? 'No location';
-
               final timestamp = data['createdAt'] as Timestamp?;
               final date = timestamp?.toDate();
-
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
@@ -99,21 +90,16 @@ class SosHistoryScreen extends StatelessWidget {
                           _statusBadge(status),
                         ],
                       ),
-
                       const SizedBox(height: 12),
-
                       Text(
                         'Situation: $floodSituation',
                         style: const TextStyle(fontSize: 15),
                       ),
-
                       const SizedBox(height: 6),
-
                       Text(
                         'Location: $address',
                         style: const TextStyle(fontSize: 15),
                       ),
-
                       if (date != null) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -138,35 +124,29 @@ class SosHistoryScreen extends StatelessWidget {
   static Widget _statusBadge(String status) {
     Color color;
     String text;
-
     switch (status.toLowerCase()) {
       case 'approved':
         color = Colors.green;
         text = 'Approved';
         break;
-
       case 'rejected':
         color = Colors.red;
         text = 'Rejected';
         break;
-
       case 'completed':
         color = Colors.blue;
         text = 'Completed';
         break;
-
       case 'cancelled':
         color = Colors.grey;
         text = 'Cancelled';
         break;
-
       case 'pending':
       default:
         color = Colors.orange;
         text = 'Pending';
         break;
     }
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(

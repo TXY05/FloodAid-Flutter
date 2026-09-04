@@ -132,9 +132,7 @@ class AuthService {
   }
 
   static Future<void> _initializeGoogleSignIn() async {
-    if (_googleInitialization == null) {
-      _googleInitialization = _googleSignIn.initialize();
-    }
+    _googleInitialization ??= _googleSignIn.initialize();
 
     await _googleInitialization!;
   }

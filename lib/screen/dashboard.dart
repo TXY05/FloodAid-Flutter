@@ -21,7 +21,6 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   FloodStatus? currentFloodStatus;
-
   Map<String, dynamic>? monitoredStation;
   List<Map<String, dynamic>> sosRequests = [];
   bool isLoadingSos = true;
@@ -37,16 +36,13 @@ class _DashboardState extends State<Dashboard> {
   Future<void> loadSosRequests() async {
     try {
       final data = await FloodDataService.getMySosRequests();
-
       if (!mounted) return;
-
       setState(() {
         sosRequests = data;
         isLoadingSos = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         isLoadingSos = false;
       });
@@ -56,23 +52,17 @@ class _DashboardState extends State<Dashboard> {
   Future<void> loadMonitoredStation() async {
     try {
       final station = await FloodDataService.getMonitoredStation();
-
       if (!mounted) return;
-
       if (station == null) {
         setState(() {
           monitoredStation = null;
           currentFloodStatus = null;
           isLoading = false;
         });
-
         return;
       }
-
       final status = await FloodDataService.getMonitoredStationStatus();
-
       if (!mounted) return;
-
       setState(() {
         monitoredStation = station;
         currentFloodStatus = status;
@@ -80,7 +70,6 @@ class _DashboardState extends State<Dashboard> {
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         isLoading = false;
       });
@@ -103,14 +92,12 @@ class _DashboardState extends State<Dashboard> {
               );
             },
           ),
-
           IconButton(
             icon: const Icon(Icons.dark_mode),
             onPressed: widget.onToggleTheme,
           ),
         ],
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -129,9 +116,7 @@ class _DashboardState extends State<Dashboard> {
                   widget.onNavigateToTab(2);
                 },
               ),
-
             const SizedBox(height: 40),
-
             SosRequestHistory(
               requests: sosRequests,
               isLoading: isLoadingSos,
@@ -167,16 +152,12 @@ class FloodStatusHeader extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'normal':
         return Colors.green;
-
       case 'alert':
         return Colors.amber;
-
       case 'warning':
         return Colors.orange;
-
       case 'danger':
         return Colors.red;
-
       default:
         return Colors.grey;
     }
@@ -186,16 +167,12 @@ class FloodStatusHeader extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'normal':
         return Icons.check_circle;
-
       case 'alert':
         return Icons.crisis_alert;
-
       case 'warning':
         return Icons.warning;
-
       case 'danger':
         return Icons.dangerous;
-
       default:
         return Icons.help_outline;
     }
@@ -205,16 +182,12 @@ class FloodStatusHeader extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'normal':
         return 'Safe';
-
       case 'alert':
         return 'Alert';
-
       case 'warning':
         return 'Warning';
-
       case 'danger':
         return 'Danger';
-
       default:
         return 'Unknown Status';
     }
@@ -227,24 +200,18 @@ class FloodStatusHeader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.location_off, size: 64, color: Colors.grey),
-
           const SizedBox(height: 16),
-
           const Text(
             'No station selected',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 8),
-
           const Text(
             'Select a station from Flood Status '
             'to monitor it here.',
             textAlign: TextAlign.center,
           ),
-
           const SizedBox(height: 16),
-
           ElevatedButton.icon(
             onPressed: onChooseStation,
             icon: const Icon(Icons.location_on),
@@ -253,31 +220,21 @@ class FloodStatusHeader extends StatelessWidget {
         ],
       );
     }
-
     final currentStatus = status!.status.toLowerCase();
-
     final color = _getStatusColor(currentStatus);
-
     final icon = _getStatusIcon(currentStatus);
-
     final message = _getStatusMessage(currentStatus);
-
     final stationName =
         monitoredStation!['stationName']?.toString() ?? status!.stationName;
-
     final districtName =
         monitoredStation!['districtName']?.toString() ?? status!.district;
-
     final stateName =
         monitoredStation!['stateName']?.toString() ?? status!.state;
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 64, color: color),
-
         const SizedBox(height: 12),
-
         Text(
           message,
           style: TextStyle(
@@ -286,25 +243,19 @@ class FloodStatusHeader extends StatelessWidget {
             color: color,
           ),
         ),
-
         const SizedBox(height: 20),
-
         Text(
           stationName,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-
         const SizedBox(height: 4),
-
         Text(
           '$districtName, $stateName',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.grey, fontSize: 14),
         ),
-
         const SizedBox(height: 16),
-
         if (status!.waterLevel != null)
           Text(
             'Water Level: '
@@ -380,16 +331,12 @@ class SosRequestHistory extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'approved':
         return Colors.green;
-
       case 'rejected':
         return Colors.red;
-
       case 'completed':
         return Colors.blue;
-
       case 'cancelled':
         return Colors.grey;
-
       default:
         return Colors.orange;
     }
@@ -399,17 +346,14 @@ class SosRequestHistory extends StatelessWidget {
     if (value == null) {
       return 'Unknown date';
     }
-
     if (value is Timestamp) {
       final date = value.toDate();
-
       return '${date.day.toString().padLeft(2, '0')}/'
           '${date.month.toString().padLeft(2, '0')}/'
           '${date.year} '
           '${date.hour.toString().padLeft(2, '0')}:'
           '${date.minute.toString().padLeft(2, '0')}';
     }
-
     return value.toString();
   }
 
@@ -425,13 +369,10 @@ class SosRequestHistory extends StatelessWidget {
               'SOS Request History',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-
             TextButton(onPressed: onViewAll, child: const Text('View All')),
           ],
         ),
-
         const SizedBox(height: 12),
-
         if (isLoading)
           const Center(
             child: Padding(
@@ -451,16 +392,12 @@ class SosRequestHistory extends StatelessWidget {
                       size: 45,
                       color: Colors.grey,
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
                       'No SOS requests',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-
                     const SizedBox(height: 4),
-
                     const Text(
                       'Your SOS request history '
                       'will appear here.',
@@ -479,19 +416,12 @@ class SosRequestHistory extends StatelessWidget {
             itemCount: requests.length,
             itemBuilder: (context, index) {
               final request = requests[index];
-
               final status = request['status']?.toString() ?? 'unknown';
-
               final statusColor = _getStatusColor(status);
-
               final helpType = request['helpType']?.toString() ?? 'SOS Request';
-
               final district = request['district']?.toString() ?? '';
-
               final state = request['state']?.toString() ?? '';
-
               final date = _formatDate(request['createdAt']);
-
               return Card(
                 elevation: 3,
                 margin: const EdgeInsets.only(bottom: 10),
@@ -500,7 +430,6 @@ class SosRequestHistory extends StatelessWidget {
                     helpType,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -518,7 +447,6 @@ class SosRequestHistory extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   isThreeLine: true,
                 ),
               );

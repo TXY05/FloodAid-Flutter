@@ -22,16 +22,13 @@ class _StatusScreenState extends State<StatusScreen> {
   Future<void> loadStates() async {
     try {
       final data = await FloodDataService.getStates();
-
       if (!mounted) return;
-
       setState(() {
         states = data;
         isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         isLoading = false;
       });
@@ -49,7 +46,6 @@ class _StatusScreenState extends State<StatusScreen> {
               itemCount: states.length,
               itemBuilder: (context, index) {
                 final state = states[index];
-
                 return Card(
                   elevation: 4,
                   margin: const EdgeInsets.symmetric(vertical: 8),

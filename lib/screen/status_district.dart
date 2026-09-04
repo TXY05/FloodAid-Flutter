@@ -29,16 +29,13 @@ class _DistrictScreenState extends State<DistrictScreen> {
   Future<void> loadDistricts() async {
     try {
       final data = await FloodDataService.getDistricts(widget.stateCode);
-
       if (!mounted) return;
-
       setState(() {
         districts = data;
         isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         isLoading = false;
       });
@@ -56,7 +53,6 @@ class _DistrictScreenState extends State<DistrictScreen> {
               itemCount: districts.length,
               itemBuilder: (context, index) {
                 final district = districts[index];
-
                 return Card(
                   elevation: 4,
                   margin: const EdgeInsets.symmetric(vertical: 8),

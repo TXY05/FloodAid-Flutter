@@ -35,16 +35,13 @@ class _StationScreenState extends State<StationScreen> {
         widget.stateCode,
         widget.districtName,
       );
-
       if (!mounted) return;
-
       setState(() {
         stations = data;
         isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         isLoading = false;
       });
@@ -55,16 +52,12 @@ class _StationScreenState extends State<StationScreen> {
     switch (status.toLowerCase()) {
       case 'normal':
         return Colors.green;
-
       case 'alert':
         return Colors.amber;
-
       case 'warning':
         return Colors.orange;
-
       case 'danger':
         return Colors.red;
-
       default:
         return Colors.grey;
     }
@@ -74,16 +67,12 @@ class _StationScreenState extends State<StationScreen> {
     switch (status.toLowerCase()) {
       case 'normal':
         return Icons.check_circle;
-
       case 'alert':
         return Icons.crisis_alert;
-
       case 'warning':
         return Icons.warning;
-
       case 'danger':
         return Icons.dangerous;
-
       default:
         return Icons.help_outline;
     }
@@ -100,11 +89,8 @@ class _StationScreenState extends State<StationScreen> {
               itemCount: stations.length,
               itemBuilder: (context, index) {
                 final station = stations[index];
-
                 final color = getStatusColor(station.status);
-
                 final icon = getStatusIcon(station.status);
-
                 return Card(
                   elevation: 4,
                   margin: const EdgeInsets.symmetric(vertical: 8),

@@ -14,23 +14,18 @@ class SosScreen extends StatefulWidget {
 
 class _SosScreenState extends State<SosScreen> {
   final _formKey = GlobalKey<FormState>();
-
   final descriptionController = TextEditingController();
   final addressController = TextEditingController();
   final districtController = TextEditingController();
   final stateController = TextEditingController();
-
   String? helpType;
   String? floodSituation;
   String waterLevel = 'Below ankle';
-
   int adults = 1;
   int children = 0;
   int elderly = 0;
   int disabled = 0;
-
   bool loading = false;
-
   final helpTypes = [
     'Rescue',
     'Evacuation',
@@ -39,7 +34,6 @@ class _SosScreenState extends State<SosScreen> {
     'Shelter',
     'Other',
   ];
-
   final floodSituations = [
     'Water entering house',
     'House surrounded by water',
@@ -59,47 +53,36 @@ class _SosScreenState extends State<SosScreen> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-
     if (helpType == null) {
       showMessage('Please select the type of help needed.');
       return;
     }
-
     if (floodSituation == null) {
       showMessage('Please select the flood situation.');
       return;
     }
-
     final user = FirebaseAuth.instance.currentUser;
-
     setState(() {
       loading = true;
     });
-
     try {
       await FirebaseFirestore.instance.collection('sos_requests').add({
         'userId': user?.uid,
-
         'helpType': helpType,
         'floodSituation': floodSituation,
         'waterLevel': waterLevel,
-
         'adults': adults,
         'children': children,
         'elderly': elderly,
         'disabled': disabled,
-
         'address': addressController.text.trim(),
         'district': districtController.text.trim(),
         'state': stateController.text.trim(),
         'description': descriptionController.text.trim(),
-
         'status': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
-
       if (!mounted) return;
-
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -149,16 +132,13 @@ class _SosScreenState extends State<SosScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: const TextStyle(fontSize: 16)),
-
         Row(
           children: [
             IconButton(
               onPressed: value > 0 ? onMinus : null,
               icon: const Icon(Icons.remove_circle),
             ),
-
             Text('$value', style: const TextStyle(fontSize: 18)),
-
             IconButton(onPressed: onPlus, icon: const Icon(Icons.add_circle)),
           ],
         ),
@@ -186,32 +166,24 @@ class _SosScreenState extends State<SosScreen> {
           ),
         ],
       ),
-
       body: SafeArea(
         child: Form(
           key: _formKey,
-
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-
               children: [
                 const Text(
                   'Request Help',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 30),
-
                 const Text(
                   'What help do you need?',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 12),
-
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -229,141 +201,112 @@ class _SosScreenState extends State<SosScreen> {
                     );
                   }).toList(),
                 ),
-
                 const SizedBox(height: 30),
-
                 const Text(
                   'Your Location',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 10),
-
                 const Text(
                   'Location',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 10),
-
                 TextFormField(
                   controller: addressController,
                   decoration: InputDecoration(
                     hintText: 'Enter your current location',
                     prefixIcon: const Icon(Icons.location_on),
-
                     enabledBorder: OutlineInputBorder(
                       borderSide: const BorderSide(),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     focusedBorder: OutlineInputBorder(
                       borderSide: const BorderSide(width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     errorBorder: OutlineInputBorder(
                       borderSide: const BorderSide(color: Colors.red),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     focusedErrorBorder: OutlineInputBorder(
                       borderSide: const BorderSide(color: Colors.red, width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter your location.';
                     }
-
                     return null;
                   },
                 ),
                 const SizedBox(height: 10),
-
                 TextFormField(
                   controller: districtController,
                   decoration: InputDecoration(
                     hintText: 'Enter your current district',
                     prefixIcon: const Icon(Icons.location_on),
-
                     enabledBorder: OutlineInputBorder(
                       borderSide: const BorderSide(),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     focusedBorder: OutlineInputBorder(
                       borderSide: const BorderSide(width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     errorBorder: OutlineInputBorder(
                       borderSide: const BorderSide(color: Colors.red),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     focusedErrorBorder: OutlineInputBorder(
                       borderSide: const BorderSide(color: Colors.red, width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter your district.';
                     }
-
                     return null;
                   },
                 ),
                 const SizedBox(height: 10),
-
                 TextFormField(
                   controller: stateController,
                   decoration: InputDecoration(
                     hintText: 'Enter your current state',
                     prefixIcon: const Icon(Icons.location_on),
-
                     enabledBorder: OutlineInputBorder(
                       borderSide: const BorderSide(),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     focusedBorder: OutlineInputBorder(
                       borderSide: const BorderSide(width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     errorBorder: OutlineInputBorder(
                       borderSide: const BorderSide(color: Colors.red),
                       borderRadius: BorderRadius.circular(10),
                     ),
-
                     focusedErrorBorder: OutlineInputBorder(
                       borderSide: const BorderSide(color: Colors.red, width: 2),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter your state.';
                     }
-
                     return null;
                   },
                 ),
                 const SizedBox(height: 30),
-
                 const Text(
                   'Flood Situation',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 10),
-
                 DropdownButtonFormField<String>(
                   initialValue: floodSituation,
                   decoration: InputDecoration(
@@ -385,16 +328,12 @@ class _SosScreenState extends State<SosScreen> {
                     });
                   },
                 ),
-
                 const SizedBox(height: 30),
-
                 const Text(
                   'Current Water Level',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 10),
-
                 DropdownButtonFormField<String>(
                   initialValue: waterLevel,
                   decoration: InputDecoration(
@@ -402,7 +341,6 @@ class _SosScreenState extends State<SosScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-
                   items: const [
                     DropdownMenuItem(
                       value: 'Below ankle',
@@ -425,23 +363,18 @@ class _SosScreenState extends State<SosScreen> {
                       child: Text('Above chest'),
                     ),
                   ],
-
                   onChanged: (value) {
                     setState(() {
                       waterLevel = value!;
                     });
                   },
                 ),
-
                 const SizedBox(height: 30),
-
                 const Text(
                   'People Needing Help',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 10),
-
                 personCounter(
                   'Adults',
                   adults,
@@ -452,7 +385,6 @@ class _SosScreenState extends State<SosScreen> {
                     setState(() => adults++);
                   },
                 ),
-
                 personCounter(
                   'Children',
                   children,
@@ -463,7 +395,6 @@ class _SosScreenState extends State<SosScreen> {
                     setState(() => children++);
                   },
                 ),
-
                 personCounter(
                   'Elderly',
                   elderly,
@@ -474,7 +405,6 @@ class _SosScreenState extends State<SosScreen> {
                     setState(() => elderly++);
                   },
                 ),
-
                 personCounter(
                   'Disabled / Injured',
                   disabled,
@@ -485,16 +415,12 @@ class _SosScreenState extends State<SosScreen> {
                     setState(() => disabled++);
                   },
                 ),
-
                 const SizedBox(height: 25),
-
                 const Text(
                   'Additional Information',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 10),
-
                 TextFormField(
                   controller: descriptionController,
                   maxLines: 4,
@@ -509,9 +435,7 @@ class _SosScreenState extends State<SosScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 35),
-
                 SizedBox(
                   width: double.infinity,
                   height: 60,
@@ -527,7 +451,6 @@ class _SosScreenState extends State<SosScreen> {
                             Icons.warning_rounded,
                             color: Colors.black,
                           ),
-
                     label: Text(
                       loading ? 'SENDING...' : 'SEND SOS REQUEST',
                       style: const TextStyle(
@@ -536,7 +459,6 @@ class _SosScreenState extends State<SosScreen> {
                         color: Colors.black,
                       ),
                     ),
-
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red.shade700,
                       disabledBackgroundColor: Colors.red.shade400,
@@ -546,9 +468,7 @@ class _SosScreenState extends State<SosScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 15),
-
                 const Center(
                   child: Text(
                     'Please only submit a request when assistance is needed.',

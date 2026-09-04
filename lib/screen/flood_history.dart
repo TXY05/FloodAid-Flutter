@@ -37,22 +37,18 @@ class _FloodHistoryState extends State<FloodHistory> {
         isLoading = true;
         errorMessage = null;
       });
-
       final data = await FloodDataService.getStationHistory(
         stateCode: widget.stateCode,
         districtName: widget.districtName,
         stationId: widget.stationId,
       );
-
       if (!mounted) return;
-
       setState(() {
         history = data;
         isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         isLoading = false;
         errorMessage = e.toString();
@@ -74,12 +70,9 @@ class _FloodHistoryState extends State<FloodHistory> {
                 stationId: widget.stationId,
                 stationName: widget.stationName,
                 stateCode: widget.stateCode,
-                // stateName: widget.,
                 districtName: widget.districtName,
               );
-
               if (!mounted) return;
-
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
@@ -105,9 +98,7 @@ class _FloodHistoryState extends State<FloodHistory> {
                       size: 50,
                       color: Colors.red,
                     ),
-
                     const SizedBox(height: 16),
-
                     const Text(
                       'Unable to load history',
                       style: TextStyle(
@@ -115,13 +106,9 @@ class _FloodHistoryState extends State<FloodHistory> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     Text(errorMessage!, textAlign: TextAlign.center),
-
                     const SizedBox(height: 20),
-
                     ElevatedButton(
                       onPressed: loadHistory,
                       child: const Text('Try Again'),
@@ -137,7 +124,6 @@ class _FloodHistoryState extends State<FloodHistory> {
               itemCount: history.length,
               itemBuilder: (context, index) {
                 final item = history[index];
-
                 return Card(
                   margin: const EdgeInsets.symmetric(vertical: 8),
                   child: ListTile(
