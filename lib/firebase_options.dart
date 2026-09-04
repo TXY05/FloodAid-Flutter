@@ -52,7 +52,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1043730837669',
     projectId: 'floodaid-flutter',
     authDomain: 'floodaid-flutter.firebaseapp.com',
-    databaseURL: 'https://floodaid-flutter-default-rtdb.asia-southeast1.firebasedatabase.app',
+    databaseURL:
+        'https://floodaid-flutter-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'floodaid-flutter.firebasestorage.app',
     measurementId: 'G-4DWVM1PM00',
   );
@@ -62,7 +63,8 @@ class DefaultFirebaseOptions {
     appId: '1:1043730837669:android:dd9e05fae86ae7cab99d4c',
     messagingSenderId: '1043730837669',
     projectId: 'floodaid-flutter',
-    databaseURL: 'https://floodaid-flutter-default-rtdb.asia-southeast1.firebasedatabase.app',
+    databaseURL:
+        'https://floodaid-flutter-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'floodaid-flutter.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
@@ -70,7 +72,8 @@ class DefaultFirebaseOptions {
     appId: '1:1043730837669:ios:6393753ba15dd119b99d4c',
     messagingSenderId: '1043730837669',
     projectId: 'floodaid-flutter',
-    databaseURL: 'https://floodaid-flutter-default-rtdb.asia-southeast1.firebasedatabase.app',
+    databaseURL:
+        'https://floodaid-flutter-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'floodaid-flutter.firebasestorage.app',
     iosBundleId: 'com.example.floodaidFlutter',
   );

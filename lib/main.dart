@@ -66,11 +66,9 @@ class AuthGate extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        // User NOT logged in
         if (snapshot.data == null) {
           return const LoginScreen();
         }
-        // User logged in
         return MyHomePage(title: 'Floodaid', onToggleTheme: onToggleTheme);
       },
     );

@@ -45,7 +45,6 @@ class _DashboardState extends State<Dashboard> {
         isLoadingSos = false;
       });
     } catch (e) {
-
       if (!mounted) return;
 
       setState(() {
@@ -223,10 +222,6 @@ class FloodStatusHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ----------------------------------------------------------
-    // NO MONITORED STATION
-    // ----------------------------------------------------------
-
     if (status == null || monitoredStation == null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -258,10 +253,6 @@ class FloodStatusHeader extends StatelessWidget {
         ],
       );
     }
-
-    // ----------------------------------------------------------
-    // MONITORED STATION
-    // ----------------------------------------------------------
 
     final currentStatus = status!.status.toLowerCase();
 

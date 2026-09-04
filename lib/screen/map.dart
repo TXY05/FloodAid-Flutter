@@ -1,13 +1,10 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:floodaid_flutter/model/shelter_model.dart';
+import 'package:floodaid_flutter/services/data_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../services/data_services.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -42,6 +39,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> loadShelters() async {
     final data = await FloodDataService.getAllShelters();
+
 
     if (!mounted) return;
 
@@ -247,7 +245,6 @@ class _MapScreenState extends State<MapScreen> {
                 "Capacity: ${shelter.capacity} pax",
                 style: const TextStyle(
                   fontSize: 20,
-                  // fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 12),

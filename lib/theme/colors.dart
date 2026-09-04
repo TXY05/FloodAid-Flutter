@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Dark Theme Colors
   static const Color purple80 = Color(0xFFD0BCFF);
   static const Color purpleGrey80 = Color(0xFFCCC2DC);
   static const Color pink80 = Color(0xFFEFB8C8);
@@ -10,7 +9,6 @@ class AppColors {
   static const Color grey80 = Color(0xFFC1D7F0);
   static const Color darkBlue80 = Color(0xFF2E4F6E);
 
-  // Light Theme Colors
   static const Color purple40 = Color(0xFF6650A4);
   static const Color purpleGrey40 = Color(0xFF625B71);
   static const Color pink40 = Color(0xFFE8DEF8);
